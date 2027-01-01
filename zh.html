@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#efe9db">
+  <meta name="description" content="几秒打开相机存储卡，从相似的照片里留下最好的，剪掉视频里的废片段，把原图传到手机。在自己的 Linux 或 macOS 电脑上运行。">
+  <title>cullreel · 留下最好的一张</title>
+  <link rel="canonical" href="https://rexllz.github.io/cullreel/zh.html">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://rexllz.github.io/cullreel/zh.html">
+  <meta property="og:title" content="cullreel · 留下最好的一张">
+  <meta property="og:description" content="几秒打开相机存储卡，从相似的照片里留下最好的，剪掉视频里的废片段，把原图传到手机。在自己的 Linux 或 macOS 电脑上运行。">
+  <meta property="og:image" content="https://rexllz.github.io/cullreel/preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="cullreel. Compare similar shots, keep the best one and trim your videos.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" hreflang="en" href="https://rexllz.github.io/cullreel/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://rexllz.github.io/cullreel/zh.html">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header>
+  <a class="brand" href="zh.html"><img src="logo.svg" alt="" width="42" height="42">cullreel</a>
+  <nav>
+    <a href="#photos">照片</a>
+    <a href="#grouping">分组</a>
+    <a href="#speed">速度</a>
+    <a href="#phone">手机</a>
+    <a href="#videos">视频</a>
+    <a href="#install">安装</a>
+    <a href="index.html" lang="en" hreflang="en">English</a>
+    <a href="https://github.com/rexllz/cullreel">GitHub ↗</a>
+  </nav>
+</header>
+<main id="main">
+  <div class="hero wide">
+    <h1>留下最好的一张。</h1>
+    <p>Cullreel 几秒就能打开相机存储卡，把相似的照片分成组，建议每组留哪一张。它还能剪掉视频里的废片段，把原图传到手机。全部在你自己的电脑上运行。</p>
+    <div class="actions"><a class="button" href="#install">安装</a><a href="https://github.com/rexllz/cullreel/blob/main/docs/guide.md">使用说明（英文）</a></div>
+  </div>
+
+  <fieldset class="film">
+    <legend>选择要留下的一张</legend>
+    <input type="radio" name="keep" id="a"><input type="radio" name="keep" id="b" checked><input type="radio" name="keep" id="c">
+    <div class="frames">
+      <label for="a"><img src="shot-7.webp" width="720" height="480" alt="湖边的雪山，没对上焦"><svg viewBox="0 0 600 400" aria-hidden="true"><path class="ring" pathLength="1" d="M30 20C250-45 585 10 582 205C580 400 130 445 30 300C-45 185 40 55 255 8"/><path class="cross" pathLength="1" d="M170 95C255 165 345 235 435 315M425 85C345 180 255 250 180 325"/></svg><span><b>75</b>对焦 59</span></label>
+      <label for="b"><img src="shot-8.webp" width="720" height="480" alt="同样的雪山，清晰，基本水平"><svg viewBox="0 0 600 400" aria-hidden="true"><path class="ring" pathLength="1" d="M30 20C250-45 585 10 582 205C580 400 130 445 30 300C-45 185 40 55 255 8"/><path class="cross" pathLength="1" d="M170 95C255 165 345 235 435 315M425 85C345 180 255 250 180 325"/></svg><span><b>97</b>对焦 100，倾斜 1.0°</span></label>
+      <label for="c"><img src="shot-9.webp" width="720" height="480" alt="同样的雪山，拍歪了"><svg viewBox="0 0 600 400" aria-hidden="true"><path class="ring" pathLength="1" d="M30 20C250-45 585 10 582 205C580 400 130 445 30 300C-45 185 40 55 255 8"/><path class="cross" pathLength="1" d="M170 95C255 165 345 235 435 315M425 85C345 180 255 250 180 325"/></svg><span><b>79</b>对焦 100，倾斜 3.8°</span></label>
+    </div>
+    <p aria-live="polite"><span class="a">你留下了第一张。Cullreel 认为它没对上焦，不过由你决定。</span><span class="b">Cullreel 建议留第二张：清晰，也基本水平。点别的照片就改留那张。</span><span class="c">你留下了第三张。Cullreel 认为它拍歪了，不过由你决定。</span></p>
+  </fieldset>
+
+  <section id="photos" class="wide">
+    <h2>相似的照片，放在一起看</h2>
+    <p>连拍、重拍和完全相同的副本会自动分成组，每张都有对焦、倾斜和曝光的评分。点一下就留下最好的，其余移到回收站。可以一组一组来，也可以所有组一起。</p>
+    <figure><div class="pan"><img src="group.webp" width="1920" height="626" alt="一组四张相似的海景。第一张 100 分，标为最佳。第二张是完全相同的副本，已标记移到回收站。第三张倾斜 3.5 度，第四张对焦 54 分。"></div><figcaption>完全相同的副本已经标好，准备移到回收站。本页的照片是画出来的示例，评分和分组都是 Cullreel 给出的真实结果。程序界面是英文的。</figcaption></figure>
+  </section>
+
+  <section id="grouping" class="wide">
+    <h2>严格还是宽松，由你定</h2>
+    <p>两张照片要多相似才算一组？拖动工具栏上的滑块，整个文件夹就重新分组。在这里试试：</p>
+    <fieldset class="strict">
+      <legend>多相似才算一组？</legend>
+      <input type="radio" name="strict" id="s1"><input type="radio" name="strict" id="s2" checked><input type="radio" name="strict" id="s3">
+      <div class="stops"><span>严格 Strict</span><div class="track"><label for="s1" title="最严格"></label><label for="s2" title="默认"></label><label for="s3" title="最宽松"></label></div><span>宽松 Loose</span></div>
+      <div class="walk"><div><img src="walk-1.webp" width="480" height="320" alt="沿着湖边走时拍的六张照片，分成几组"><img src="walk-2.webp" width="480" height="320" alt=""></div><div><img src="walk-3.webp" width="480" height="320" alt=""><img src="walk-4.webp" width="480" height="320" alt=""></div><div><img src="walk-5.webp" width="480" height="320" alt=""><img src="walk-6.webp" width="480" height="320" alt=""></div></div>
+      <p aria-live="polite"><span class="s1">最严格：几乎一样的才算一组。分成三组。</span><span class="s2">默认：往旁边挪了一点也算。分成两组。</span><span class="s3">最宽松：这一路拍的都放在一起。只有一组。</span></p>
+    </fieldset>
+    <div class="split">
+      <div><h3>从 20 组到 293 组</h3><p>这是在一张有 1,773 张照片的存储卡上，从最严格拖到最宽松的结果。滑块就在工具栏上，随手可用，照片和视频各有一个。</p></div>
+      <div><h3>隔多久拍的才算</h3><p>只有在设定时间内拍的才会分到一组：照片从连拍用的 5 秒到 10 分钟，视频最长 30 分钟。</p></div>
+    </div>
+  </section>
+
+  <section id="speed" class="wide">
+    <h2>整张存储卡，几秒打开</h2>
+    <p>很多相机会在 JPEG 里存一张小预览图。在 Linux 上，Cullreel 只读这张小图，视频也只读一帧。评分还在算的时候，你就可以开始挑了。</p>
+    <dl class="times">
+      <div><dt>1,773 张照片和 76 个视频全部显示出来</dt><dd>7 秒</dd></div>
+      <div><dt>每一组都标出最好的一张</dt><dd>25 秒</dd></div>
+      <div><dt>再次打开同一个文件夹时</dt><dd>只读新文件</dd></div>
+    </dl>
+    <p class="soft">在 Linux 上用一张没打开过的相机存储卡实测。RAW 文件，或者相机没有存预览图，会慢一些。</p>
+  </section>
+
+  <section id="phone" class="wide">
+    <h2>手机也能一起用</h2>
+    <p>点 Phone，用手机扫码。可以躺在沙发上挑，也可以在电脑上选好，直接传过去。不用装应用，不用数据线，也不用账号。</p>
+    <div class="devices">
+      <figure><img src="send.webp" width="1440" height="1001" alt="电脑上的 Cullreel。选中了三张照片，蓝色按钮写着 Send 3 to phone。"></figure>
+      <figure><img src="phone.webp" width="640" height="1385" alt="手机上的 Cullreel。面板里列出电脑传来的三个原始文件，每个都有下载按钮。"></figure>
+    </div>
+    <div class="split">
+      <div><h3>点一下，原图就传过去</h3><p>在任何照片或视频上点 <strong>↗ Phone</strong>，看大图时按 <kbd>S</kbd>，也可以选好几个一起传。手机收到的是原始文件，不是压缩过的。传过的会标出来，不会重复传。</p></div>
+      <div><h3>也可以全在手机上做</h3><p>左右滑动看照片，双指放大，做标记，移到回收站，文件一直留在电脑上。可以单独保存原图，也可以一次把最多 500 个打包下载。</p></div>
+    </div>
+    <p class="soft">手机访问默认关闭，要用时再打开。两台设备要在同一个网络里。连接没有加密，请在信得过的网络里用。</p>
+  </section>
+
+  <section id="videos" class="wide">
+    <h2>废片段已经标好了</h2>
+    <p>Cullreel 会找出太暗、空白、模糊或晃动的片段，标在时间轴上。同一个场景拍了几遍的视频，也会像照片一样放在一起比较。</p>
+    <figure><div class="pan"><img src="trim.webp" width="1920" height="1302" alt="视频裁剪界面。画面下方是十秒的时间轴，中间 2.5 秒标成红色，原因是太暗，两边绿色的部分保留。"></div><figcaption>这段视频里，镜头被挡住了两秒。</figcaption></figure>
+    <div class="split">
+      <ul>
+        <li><strong>Auto-trim</strong>：一次剪好页面上的所有视频。</li>
+        <li><strong>Skip cuts</strong>：保存之前，先播放剪完的效果。</li>
+        <li><strong>Ends only</strong>：只剪开头和结尾，中间不动。</li>
+        <li>不小心拍到的短片也会找出来，点一下就全部标记。</li>
+      </ul>
+      <ul>
+        <li>可以拖动边界、切分，或者边看边剪掉任意一段，最快两倍速播放。</li>
+        <li>时间轴上的每一步都能撤销。</li>
+        <li>只要格式允许，剪切时不重新编码。</li>
+        <li>原视频会移到回收站，点 Undo 就能放回来。</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="viewer" class="wide">
+    <h2>每一张都可以翻一遍</h2>
+    <p>不只看分组，也可以看整个文件夹：用文件名的一部分查找，只看某一天，或者从最歪的、曝光最差的、文件最大的开始，再用大图一张张翻。</p>
+    <div class="viewer">
+      <figure><img src="view.webp" width="1440" height="943" alt="大图查看界面，显示一张照片和它的评分，还有保留、传到手机、移到回收站和在文件夹中显示的按钮"></figure>
+      <dl class="keys">
+        <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>上一张、下一张</dd>
+        <dt><kbd>X</kbd></dt><dd>保留或丢弃</dd>
+        <dt><kbd>S</kbd></dt><dd>传到手机</dd>
+        <dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>下一组、上一组</dd>
+        <dt><kbd>1–9</kbd></dt><dd>切换组里的某一张</dd>
+        <dt><kbd>B</kbd></dt><dd>留下最好的，其余丢弃</dd>
+        <dt><kbd>A</kbd></dt><dd>全部保留，这组完成</dd>
+        <dt><kbd>Space</kbd></dt><dd>看大图</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section id="more" class="wide">
+    <h2>还有这些</h2>
+    <dl class="more">
+      <div><dt>完全相同的副本</dt><dd>按内容查找，放在别的文件夹里也能找到，多余的会先标好。</dd></div>
+      <div><dt>RAW 和 JPEG</dt><dd>成对的文件算一张，始终在一起，传到手机的是 JPEG。</dd></div>
+      <div><dt>Keep all</dt><dd>有些组其实不是重复的，点一下就移出列表，以后也能一键找回。</dd></div>
+      <div><dt>Undo</dt><dd>每次移到回收站后的十秒内，点一下就能把这一批放回去。</dd></div>
+      <div><dt>Show in folder</dt><dd>从任何照片或视频直接跳到它的文件，也可以用自己的播放器打开视频。</dd></div>
+      <div><dt>没有相似的照片</dt><dd>没分到组的照片有单独的一页，方便看看漏了什么。</dd></div>
+    </dl>
+  </section>
+
+  <section class="wide">
+    <h2>使用前要知道的</h2>
+    <ul>
+      <li><strong>都留在你这里。</strong>没有网络也能用，也不会连接任何外部服务。</li>
+      <li><strong>不会马上删除。</strong>照片和被替换的视频都会移到回收站，清空之前都能找回。</li>
+      <li><strong>评分只是建议。</strong>它不知道你喜欢哪个笑容。清空回收站之前，自己再看一眼。</li>
+      <li><strong>支持的格式有区别。</strong>Linux 上可以直接打开 JPEG、PNG、TIFF 和 WebP，HEIC 和视频需要另装程序，很多 RAW 文件显示的是内置预览图。macOS 上，系统能读的格式都能打开。<a href="https://github.com/rexllz/cullreel#platform-support">全部格式（英文）</a></li>
+    </ul>
+  </section>
+
+  <section id="install" class="wide">
+    <h2>安装</h2>
+    <p><strong>Linux：</strong>从<a href="https://github.com/rexllz/cullreel/releases/latest">最新版本</a>下载压缩包，适用于 glibc 2.34 或更新的 x86-64 系统，不用编译。处理视频还需要 <code>ffmpeg</code>。</p>
+    <pre><code>tar -xzf cullreel-*-linux-x86_64.tar.gz
+./cullreel-*-linux-x86_64/cullreel</code></pre>
+    <p><strong>macOS：</strong>需要用 <a href="https://rustup.rs">Rust</a>、Git 和 Xcode 命令行工具编译。第一次启动会先编译，所以比较慢。</p>
+    <pre><code>git clone https://github.com/rexllz/cullreel.git
+cd cullreel
+./cullreel.sh</code></pre>
+    <p>浏览器里会打开一个页面，在那里选择文件夹，用完点 <strong>Quit</strong>。不想用自己的照片试，可以先生成<a href="https://github.com/rexllz/cullreel#try-it-without-your-own-photos">示例文件夹</a>。</p>
+  </section>
+</main>
+<footer class="wide">
+  <span>Copyright (c) 2026 <a href="https://github.com/rexllz">rexllz</a> · <a href="LICENSE.txt">MIT</a></span>
+  <a href="https://github.com/rexllz/cullreel/blob/main/SECURITY.md">隐私（英文）</a>
+  <a href="https://github.com/rexllz/cullreel/tree/main/site">网页源码 ↗</a>
+</footer>
+</body>
+</html>

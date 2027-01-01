@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#efe9db">
+  <meta name="description" content="Open a camera card in seconds, keep the best of similar photos, cut the bad moments out of videos and send the originals to your phone. On your own Linux or macOS computer.">
+  <title>cullreel · Keep the best shot</title>
+  <link rel="canonical" href="https://rexllz.github.io/cullreel/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://rexllz.github.io/cullreel/">
+  <meta property="og:title" content="cullreel · Keep the best shot">
+  <meta property="og:description" content="Open a camera card in seconds, keep the best of similar photos, cut the bad moments out of videos and send the originals to your phone. On your own Linux or macOS computer.">
+  <meta property="og:image" content="https://rexllz.github.io/cullreel/preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="cullreel. Compare similar shots, keep the best one and trim your videos.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" hreflang="en" href="https://rexllz.github.io/cullreel/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://rexllz.github.io/cullreel/zh.html">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header>
+  <a class="brand" href="index.html"><img src="logo.svg" alt="" width="42" height="42">cullreel</a>
+  <nav>
+    <a href="#photos">Photos</a>
+    <a href="#grouping">Grouping</a>
+    <a href="#speed">Speed</a>
+    <a href="#phone">Phone</a>
+    <a href="#videos">Videos</a>
+    <a href="#install">Install</a>
+    <a href="zh.html" lang="zh-Hans" hreflang="zh-Hans">简体中文</a>
+    <a href="https://github.com/rexllz/cullreel">GitHub ↗</a>
+  </nav>
+</header>
+<main id="main">
+  <div class="hero wide">
+    <h1>Keep the best shot.</h1>
+    <p>Cullreel opens a camera card in seconds, groups similar photos and suggests the best of each. It cuts the bad moments out of your videos and sends the originals to your phone. All of it runs on your own computer.</p>
+    <div class="actions"><a class="button" href="#install">Install</a><a href="https://github.com/rexllz/cullreel/blob/main/docs/guide.md">Read the guide</a></div>
+  </div>
+
+  <fieldset class="film">
+    <legend>Choose the shot to keep</legend>
+    <input type="radio" name="keep" id="a"><input type="radio" name="keep" id="b" checked><input type="radio" name="keep" id="c">
+    <div class="frames">
+      <label for="a"><img src="shot-7.webp" width="720" height="480" alt="Mountains by a lake, out of focus"><svg viewBox="0 0 600 400" aria-hidden="true"><path class="ring" pathLength="1" d="M30 20C250-45 585 10 582 205C580 400 130 445 30 300C-45 185 40 55 255 8"/><path class="cross" pathLength="1" d="M170 95C255 165 345 235 435 315M425 85C345 180 255 250 180 325"/></svg><span><b>75</b>Focus 59</span></label>
+      <label for="b"><img src="shot-8.webp" width="720" height="480" alt="The same mountains, sharp and nearly level"><svg viewBox="0 0 600 400" aria-hidden="true"><path class="ring" pathLength="1" d="M30 20C250-45 585 10 582 205C580 400 130 445 30 300C-45 185 40 55 255 8"/><path class="cross" pathLength="1" d="M170 95C255 165 345 235 435 315M425 85C345 180 255 250 180 325"/></svg><span><b>97</b>Focus 100, tilt 1.0°</span></label>
+      <label for="c"><img src="shot-9.webp" width="720" height="480" alt="The same mountains, tilted"><svg viewBox="0 0 600 400" aria-hidden="true"><path class="ring" pathLength="1" d="M30 20C250-45 585 10 582 205C580 400 130 445 30 300C-45 185 40 55 255 8"/><path class="cross" pathLength="1" d="M170 95C255 165 345 235 435 315M425 85C345 180 255 250 180 325"/></svg><span><b>79</b>Focus 100, tilt 3.8°</span></label>
+    </div>
+    <p aria-live="polite"><span class="a">You keep the first. Cullreel finds it out of focus, but the choice is yours.</span><span class="b">Cullreel suggests the second: sharp and nearly level. Click another one to keep that instead.</span><span class="c">You keep the third. Cullreel finds it tilted, but the choice is yours.</span></p>
+  </fieldset>
+
+  <section id="photos" class="wide">
+    <h2>Similar shots, side by side</h2>
+    <p>Bursts, retakes and exact copies come together in groups. Each photo gets a score for focus, tilt and exposure. One click keeps the best and moves the rest to the Trash, for one group or for all of them.</p>
+    <figure><div class="pan"><img src="group.webp" width="1920" height="626" alt="A group of four similar shots of the sea. The first has a score of 100 and is marked Best. The second is an identical copy marked for the Trash. The third is tilted by 3.5 degrees, the fourth has a focus of 54."></div><figcaption>The exact copy is already marked for the Trash. The pictures on this page are drawn samples. Their scores and groups are what Cullreel makes of them.</figcaption></figure>
+  </section>
+
+  <section id="grouping" class="wide">
+    <h2>Strict or loose, you decide</h2>
+    <p>How alike must two photos be to share a group? Move the slider in the toolbar, and the whole folder is grouped anew. Try it here:</p>
+    <fieldset class="strict">
+      <legend>How alike must photos be to share a group?</legend>
+      <input type="radio" name="strict" id="s1"><input type="radio" name="strict" id="s2" checked><input type="radio" name="strict" id="s3">
+      <div class="stops"><span>Strict</span><div class="track"><label for="s1" title="Strictest"></label><label for="s2" title="Default"></label><label for="s3" title="Loosest"></label></div><span>Loose</span></div>
+      <div class="walk"><div><img src="walk-1.webp" width="480" height="320" alt="Six photos taken on a walk along a lake, in groups"><img src="walk-2.webp" width="480" height="320" alt=""></div><div><img src="walk-3.webp" width="480" height="320" alt=""><img src="walk-4.webp" width="480" height="320" alt=""></div><div><img src="walk-5.webp" width="480" height="320" alt=""><img src="walk-6.webp" width="480" height="320" alt=""></div></div>
+      <p aria-live="polite"><span class="s1">Strictest: only shots that are nearly the same. Three groups.</span><span class="s2">The default: a small step to the side still counts. Two groups.</span><span class="s3">Loosest: everything from this walk together. One group.</span></p>
+    </fieldset>
+    <div class="split">
+      <div><h3>From 20 groups to 293</h3><p>That is how far the slider reached on a camera card with 1,773 photos. It sits in the toolbar, always at hand, and photos and videos each have their own.</p></div>
+      <div><h3>How close in time</h3><p>Shots only share a group when they were taken within the time you set: from 5 seconds for bursts to 10 minutes for photos, and up to 30 minutes for video takes.</p></div>
+    </div>
+  </section>
+
+  <section id="speed" class="wide">
+    <h2>A full card, open in seconds</h2>
+    <p>Many cameras store small previews inside their JPEGs. On Linux, Cullreel reads only those, and a single frame of each video. You start choosing while the scores are still coming in.</p>
+    <dl class="times">
+      <div><dt>until 1,773 photos and 76 videos were on the page</dt><dd>7 s</dd></div>
+      <div><dt>until the best shot was marked in every group</dt><dd>25 s</dd></div>
+      <div><dt>to read when you open the folder again</dt><dd>Only new files</dd></div>
+    </dl>
+    <p class="soft">Measured on Linux with a camera card that had not been opened before. RAW files and cameras without such previews take longer.</p>
+  </section>
+
+  <section id="phone" class="wide">
+    <h2>Your phone joins in</h2>
+    <p>Click Phone and scan the code. Then choose on the sofa, or pick photos on the computer and send them over. No app, no cable, no account.</p>
+    <div class="devices">
+      <figure><img src="send.webp" width="1440" height="1001" alt="Cullreel on the computer. Three photos are selected, and a blue button says Send 3 to phone."></figure>
+      <figure><img src="phone.webp" width="640" height="1385" alt="Cullreel on a phone. A panel lists the three original files from the computer, each with a download button."></figure>
+    </div>
+    <div class="split">
+      <div><h3>Send originals with one click</h3><p>Click <strong>↗ Phone</strong> on any photo or video, press <kbd>S</kbd> in the full-size view, or select several. They arrive as the untouched original files, never as a smaller copy. What was sent is marked, so nothing goes twice.</p></div>
+      <div><h3>Or do it all on the phone</h3><p>Swipe through the shots, pinch to zoom, mark and move to the Trash. The files stay on the computer. Save single originals, or up to 500 at once as one archive.</p></div>
+    </div>
+    <p class="soft">Phone access is off until you turn it on. Both devices must be on the same network. The connection is not encrypted, so use a network you trust.</p>
+  </section>
+
+  <section id="videos" class="wide">
+    <h2>The bad moments are already marked</h2>
+    <p>Cullreel looks for stretches that are dark, blank, blurred or shaky and marks them on the timeline. Retakes of the same scene are compared like photos.</p>
+    <figure><div class="pan"><img src="trim.webp" width="1920" height="1302" alt="The video cutter. Below the picture, a timeline of ten seconds has a red stretch of 2.5 seconds marked as dark, between two green ones to keep."></div><figcaption>Here the lens was covered for two seconds.</figcaption></figure>
+    <div class="split">
+      <ul>
+        <li><strong>Auto-trim</strong> cuts every clip on the page in one go.</li>
+        <li><strong>Skip cuts</strong> plays the result before you save it.</li>
+        <li><strong>Ends only</strong> trims the start and the end and leaves the middle alone.</li>
+        <li>Accidental clips are found too, and marked with one click.</li>
+      </ul>
+      <ul>
+        <li>Drag the edges, split, or cut out any part while you watch, at up to double speed.</li>
+        <li>Every edit on the timeline can be undone.</li>
+        <li>Clips are cut without encoding them again wherever the format allows it.</li>
+        <li>The original goes to the Trash, and Undo puts it back.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="viewer" class="wide">
+    <h2>Go through every photo</h2>
+    <p>Not only the groups: see the whole folder, find a file by part of its name, show a single day, or start with the most tilted, the worst exposed or the largest. Then flip through them full size.</p>
+    <div class="viewer">
+      <figure><img src="view.webp" width="1440" height="943" alt="A photo in the full-size viewer with its score, and buttons to keep it, send it to the phone, move marked photos to the Trash and show it in its folder"></figure>
+      <dl class="keys">
+        <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>previous or next photo</dd>
+        <dt><kbd>X</kbd></dt><dd>keep or trash</dd>
+        <dt><kbd>S</kbd></dt><dd>send to the phone</dd>
+        <dt><kbd>J</kbd> <kbd>K</kbd></dt><dd>next or previous group</dd>
+        <dt><kbd>1–9</kbd></dt><dd>switch a shot of the group</dd>
+        <dt><kbd>B</kbd></dt><dd>keep the best, trash the rest</dd>
+        <dt><kbd>A</kbd></dt><dd>keep all, group done</dd>
+        <dt><kbd>Space</kbd></dt><dd>open full size</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section id="more" class="wide">
+    <h2>Also in there</h2>
+    <dl class="more">
+      <div><dt>Exact copies</dt><dd>Found by their content, even in another folder. The extra ones start out marked.</dd></div>
+      <div><dt>RAW and JPEG</dt><dd>A pair counts as one shot and stays together. The phone gets the JPEG.</dd></div>
+      <div><dt>Keep all</dt><dd>For groups that are no duplicates after all. They leave the list, and one click brings them back.</dd></div>
+      <div><dt>Undo</dt><dd>For ten seconds after every move to the Trash, a button puts that batch back.</dd></div>
+      <div><dt>Show in folder</dt><dd>Jump from any photo or video to the file itself, or open a video in your own player.</dd></div>
+      <div><dt>Photos without a twin</dt><dd>Everything that matched nothing has its own tab, so you can see what was left out.</dd></div>
+    </dl>
+  </section>
+
+  <section class="wide">
+    <h2>Before you start</h2>
+    <ul>
+      <li><strong>It stays with you.</strong> The page works without the internet and contacts no service.</li>
+      <li><strong>Nothing is deleted right away.</strong> Photos and replaced videos go to the Trash until you empty it.</li>
+      <li><strong>Scores are suggestions.</strong> They do not know which smile you like. Look before you empty the Trash.</li>
+      <li><strong>Formats differ.</strong> JPEG, PNG, TIFF and WebP always work on Linux. HEIC and videos need extra programs there, and many RAW files are shown by their built-in preview. macOS opens what the system can read. <a href="https://github.com/rexllz/cullreel#platform-support">All formats</a></li>
+    </ul>
+  </section>
+
+  <section id="install" class="wide">
+    <h2>Install</h2>
+    <p><strong>Linux:</strong> download the archive from the <a href="https://github.com/rexllz/cullreel/releases/latest">latest release</a>, for x86-64 systems with glibc 2.34 or newer. Nothing has to be compiled. Videos also need <code>ffmpeg</code>.</p>
+    <pre><code>tar -xzf cullreel-*-linux-x86_64.tar.gz
+./cullreel-*-linux-x86_64/cullreel</code></pre>
+    <p><strong>macOS:</strong> build it with <a href="https://rustup.rs">Rust</a>, Git and the Xcode command line tools. The first start takes longer, because it builds the program.</p>
+    <pre><code>git clone https://github.com/rexllz/cullreel.git
+cd cullreel
+./cullreel.sh</code></pre>
+    <p>A page opens in your browser. Choose a folder there, and select <strong>Quit</strong> when you are done. To try it without your own photos, make the <a href="https://github.com/rexllz/cullreel#try-it-without-your-own-photos">sample folder</a>.</p>
+  </section>
+</main>
+<footer class="wide">
+  <span>Copyright (c) 2026 <a href="https://github.com/rexllz">rexllz</a> · <a href="LICENSE.txt">MIT</a></span>
+  <a href="https://github.com/rexllz/cullreel/blob/main/SECURITY.md">Privacy</a>
+  <a href="https://github.com/rexllz/cullreel/tree/main/site">Page source ↗</a>
+</footer>
+</body>
+</html>

@@ -1,0 +1,152 @@
+:root {
+  color-scheme: light;
+  --paper: #efe9db;
+  --ink: #1c1a17;
+  --soft: #5b564b;
+  --line: #d2cab8;
+  --film: #141312;
+  --edge: #d9a441;
+  --pencil: #d63f27;
+  --red: #b2321c;
+  --serif: "Noto Serif", Charter, Georgia, "Noto Serif CJK SC", "Songti SC", SimSun, serif;
+}
+* { box-sizing: border-box }
+html { background: var(--paper) }
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 17px/1.6 "Noto Sans", system-ui, -apple-system, "Segoe UI", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  overflow-wrap: break-word;
+}
+header, .wide, footer { width: min(1080px, 90%); margin-inline: auto }
+header, nav, footer, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 26px }
+header { justify-content: space-between; padding: 24px 0; font-size: 16px }
+a { color: var(--red); text-underline-offset: 4px }
+header a { color: inherit; text-decoration: none }
+a:hover { text-decoration: underline }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 4px }
+.skip:not(:focus), legend, input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.brand { display: flex; align-items: center; gap: 12px; font: 700 25px/1 var(--serif) }
+h1, h2, p, pre, fieldset { margin: 0 }
+h1, h2 { font-family: var(--serif); line-height: 1.15; letter-spacing: -.02em; text-wrap: balance }
+:lang(zh) :is(h1, h2) { letter-spacing: 0; line-height: 1.35 }
+h1 { font-size: clamp(40px, 7vw, 76px) }
+h2 { font-size: clamp(26px, 3.4vw, 36px) }
+p { max-width: 62ch; text-wrap: pretty }
+code { font-family: "Noto Sans Mono", ui-monospace, monospace; font-size: .88em }
+img { display: block; max-width: 100%; height: auto }
+.hero { padding: 40px 0 48px }
+.hero p { margin-top: 20px; font-size: 20px }
+.actions { margin-top: 28px; font-weight: 600 }
+.button { color: var(--paper); background: var(--ink); padding: 11px 22px; border-radius: 4px; text-decoration: none }
+.button:hover { background: var(--red); text-decoration: none }
+
+/* The strip: each frame is the label of a radio button, and the marks follow the choice. */
+.film { min-width: 0; padding: 0; border: 0; color: #e9e3d5; background: var(--film) }
+.film::before, .film::after {
+  content: "";
+  display: block;
+  height: 40px;
+  background: repeating-linear-gradient(90deg, transparent 0 9px, var(--paper) 9px 27px, transparent 27px 36px) center / auto 14px repeat-x;
+}
+.frames { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: min(1320px, 100% - 32px); margin-inline: auto }
+.frames label { position: relative; cursor: pointer }
+.frames img { width: 100% }
+.frames svg { position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 3 / 2; overflow: visible; fill: none; stroke: var(--pencil); stroke-width: 9; stroke-linecap: round }
+.frames path { stroke-dasharray: 1; stroke-dashoffset: 1; visibility: hidden }
+.frames span { display: block; padding-top: 10px; font-size: 15px; line-height: 1.45 }
+.frames b { margin-right: 10px; color: var(--edge); font-size: 21px }
+.film p { max-width: none; min-height: 3.4em; padding: 16px 5% 0; text-align: center }
+.film p span { display: none }
+#a:checked ~ .frames [for=a] .ring, #b:checked ~ .frames [for=b] .ring, #c:checked ~ .frames [for=c] .ring,
+#a:not(:checked) ~ .frames [for=a] .cross, #b:not(:checked) ~ .frames [for=b] .cross, #c:not(:checked) ~ .frames [for=c] .cross { stroke-dashoffset: 0; visibility: visible }
+#a:checked ~ p .a, #b:checked ~ p .b, #c:checked ~ p .c { display: inline }
+#a:focus-visible ~ .frames [for=a], #b:focus-visible ~ .frames [for=b], #c:focus-visible ~ .frames [for=c] { outline: 3px solid var(--edge); outline-offset: 5px }
+@media (prefers-reduced-motion: no-preference) {
+  .frames path { transition: stroke-dashoffset .35s ease-out }
+}
+
+section { padding: 64px 0; border-bottom: 1px solid var(--line) }
+section p { margin-top: 14px }
+h3 { margin: 0; font: 700 21px/1.3 var(--serif) }
+figure { margin: 30px 0 0 }
+figure img { width: 100%; border-radius: 6px }
+figcaption { margin-top: 12px; color: var(--soft); font-size: 15px }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 56px; margin-top: 28px }
+
+/* Strict to loose: the gaps between three pairs of photos open and close. */
+.strict { position: relative; min-width: 0; margin-top: 30px; padding: 26px 28px 24px; border: 0; border-radius: 6px; color: #e9e3d5; background: var(--film) }
+.stops { display: flex; align-items: center; justify-content: center; gap: 16px; font-weight: 600; white-space: nowrap }
+.track { position: relative; display: flex; justify-content: space-between; width: 240px; height: 32px; background: linear-gradient(#57524a, #57524a) center / 100% 4px no-repeat }
+.track label { position: relative; width: 32px; cursor: pointer }
+.track label::after { content: ""; position: absolute; inset: 11px; border-radius: 50%; background: #8d8678 }
+#s1:checked ~ .stops [for=s1]::after, #s2:checked ~ .stops [for=s2]::after, #s3:checked ~ .stops [for=s3]::after { inset: 4px; background: var(--edge) }
+#s1:focus-visible ~ .stops [for=s1], #s2:focus-visible ~ .stops [for=s2], #s3:focus-visible ~ .stops [for=s3] { outline: 3px solid #e9e3d5; outline-offset: 2px; border-radius: 50% }
+.walk { display: flex; margin-top: 22px }
+.walk div { display: flex; flex: 1; gap: 8px; min-width: 0; padding: 10px 4px; background: #37332c }
+.walk img { flex: 1; min-width: 0; width: 50% }
+.walk div:first-child { padding-left: 10px; border-radius: 6px 0 0 6px }
+.walk div:last-child { padding-right: 10px; border-radius: 0 6px 6px 0 }
+#s1:checked ~ .walk div + div, #s2:checked ~ .walk div:last-child { margin-left: 30px }
+#s1:checked ~ .walk div { border-radius: 6px; padding-inline: 10px }
+#s2:checked ~ .walk div:last-child { border-radius: 6px; padding-left: 10px }
+#s2:checked ~ .walk div:nth-child(2) { border-radius: 0 6px 6px 0; padding-right: 10px }
+.strict p { max-width: none; min-height: 1.6em; text-align: center }
+.strict p span { display: none }
+#s1:checked ~ p .s1, #s2:checked ~ p .s2, #s3:checked ~ p .s3 { display: inline }
+@media (prefers-reduced-motion: no-preference) {
+  .walk div { transition: margin .25s ease-out, padding .25s ease-out }
+}
+
+.times { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px 40px; margin: 30px 0 0 }
+.times div { display: flex; flex-direction: column-reverse; justify-content: flex-end }
+.times dd { margin: 0; font: 700 44px/1.2 var(--serif) }
+.soft { color: var(--soft); font-size: 15px }
+
+.devices { display: grid; grid-template-columns: 1fr 292px; gap: 36px; align-items: center; margin-top: 34px }
+.devices figure { margin: 0 }
+.devices figure + figure img { border: 8px solid var(--film); border-radius: 30px }
+
+kbd { padding: .1em .5em; background: #fbf7ec; border: 1px solid #b5ac98; border-bottom-width: 3px; border-radius: 5px; font: .84em "Noto Sans Mono", ui-monospace, monospace; white-space: nowrap }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 12px 18px; align-content: start; margin: 0 }
+.keys dd, .more dd { margin: 0 }
+.viewer { display: grid; grid-template-columns: 1.45fr 1fr; gap: 24px 44px; align-items: center; margin-top: 30px }
+.viewer figure { margin: 0 }
+.more { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 56px; margin: 28px 0 0 }
+.more dt { font-weight: 700 }
+pre { margin-top: 18px; padding: 18px 22px; color: #e9e3d5; background: var(--film); border-radius: 6px; overflow-x: auto; line-height: 1.8 }
+ul { margin: 18px 0 0; padding-left: 1.2em; max-width: 66ch }
+.split ul { margin: 0 }
+li + li { margin-top: 10px }
+footer { padding: 28px 0 40px; color: var(--soft); font-size: 15px }
+footer span { margin-right: auto }
+
+@media (max-width: 900px) {
+  .devices, .viewer { grid-template-columns: 1fr }
+  .devices figure + figure { width: min(292px, 100%); margin-inline: auto }
+}
+@media (max-width: 700px) {
+  header { gap: 14px }
+  nav { gap: 8px 18px; font-size: 15px }
+  .hero { padding: 22px 0 34px }
+  .hero p { font-size: 18px }
+  .film::before, .film::after { height: 28px; background-size: auto 10px }
+  .frames { gap: 8px; width: calc(100% - 16px) }
+  .frames svg { stroke-width: 14 }
+  .frames span { padding-top: 6px; font-size: 13px }
+  .frames b { display: block; font-size: 18px }
+  .film p { min-height: 5em; font-size: 16px }
+  section { padding: 44px 0 }
+  .split, .more, .times { grid-template-columns: 1fr }
+  .times { gap: 16px }
+  .strict { margin-inline: -5.5%; padding: 20px 5.5%; border-radius: 0 }
+  .strict p { min-height: 3.2em; font-size: 16px }
+  .track { flex: 1; max-width: 220px }
+  .walk { flex-direction: column }
+  .walk div, #s1:checked ~ .walk div, #s2:checked ~ .walk div:nth-child(n) { padding: 4px 8px; border-radius: 0 }
+  #s1:checked ~ .walk div + div, #s2:checked ~ .walk div:last-child { margin: 20px 0 0 }
+  .pan { overflow-x: auto }
+  .pan img { width: 600px; max-width: none }
+  pre { font-size: 14px; padding: 16px }
+  footer span { flex-basis: 100% }
+}
