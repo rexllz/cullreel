@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a small folder of synthetic "photos" to try photocull without your own.
+"""Generate a small folder of synthetic "photos" to try cullreel without your own.
 
 Each scene is drawn from simple maths (no real pictures), then saved several times
 the way a real burst goes wrong: one good frame, one tilted, one out of focus, and
@@ -7,9 +7,10 @@ sometimes one overexposed. A few one-off scenes and an exact copy are added so e
 part of the app has something to show.
 
     python3 demo/make_demo.py            # writes ./demo-photos
-    ./photocull.sh demo-photos
+    cullreel demo-photos
 
-Needs only macOS (it uses the built-in `sips` to write JPEGs).
+On macOS it uses the built-in `sips` to write JPEGs. On Linux it uses `ffmpeg`.
+A short demo video is added when Swift (macOS) or ffmpeg (Linux) is available.
 """
 import math
 import os
@@ -132,16 +133,31 @@ def sips(*args):
     subprocess.run(["sips"] + list(args), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
 
 
+def ffmpeg(*args):
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"] + list(args),
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+
+
 def save(bmp, dest, taken, blur=False):
     with tempfile.TemporaryDirectory() as tmp:
         src = os.path.join(tmp, "frame.bmp")
         with open(src, "wb") as f:
             f.write(bmp)
-        if blur:  # shrink and enlarge: the cheap way to lose fine detail
-            small = os.path.join(tmp, "small.bmp")
-            sips("-Z", "200", src, "--out", small)
-            sips("-z", str(H), str(W), small, "--out", src)
-        sips("-s", "format", "jpeg", "-s", "formatOptions", "90", src, "--out", dest)
+        if shutil.which("sips"):
+            if blur:  # shrink and enlarge: the cheap way to lose fine detail
+                small = os.path.join(tmp, "small.bmp")
+                sips("-Z", "200", src, "--out", small)
+                sips("-z", str(H), str(W), small, "--out", src)
+            sips("-s", "format", "jpeg", "-s", "formatOptions", "90", src, "--out", dest)
+        elif shutil.which("ffmpeg"):
+            if blur:
+                small = os.path.join(tmp, "small.bmp")
+                ffmpeg("-i", src, "-vf", "scale=200:-1", small)
+                ffmpeg("-i", small, "-vf", "scale=%d:%d" % (W, H), "-q:v", "3", dest)
+            else:
+                ffmpeg("-i", src, "-q:v", "3", dest)
+        else:
+            sys.exit("Need sips (macOS) or ffmpeg (Linux) to write demo JPEGs.")
     os.utime(dest, (taken, taken))
 
 
@@ -156,9 +172,43 @@ BURSTS = [
 SINGLES = [forest, desert, lake]
 
 
+def make_video(dest, taken):
+    """A 3-second clip of the sun setting, written with Swift on macOS or ffmpeg elsewhere."""
+    with tempfile.TemporaryDirectory() as tmp:
+        frames = []
+        for i in range(12):
+            def scene(u, v, lift=i * 0.012):
+                return sunset(u, v - lift)
+            bmp = os.path.join(tmp, "f%02d.bmp" % i)
+            jpg = os.path.join(tmp, "f%02d.jpg" % i)
+            with open(bmp, "wb") as f:
+                f.write(render(scene, 0.0, 1.0, seed=i))
+            if shutil.which("sips"):
+                sips("-s", "format", "jpeg", bmp, "--out", jpg)
+            elif shutil.which("ffmpeg"):
+                ffmpeg("-i", bmp, "-q:v", "3", jpg)
+            else:
+                return False
+            frames.append(jpg)
+        ok = False
+        if shutil.which("swift"):
+            helper = os.path.join(os.path.dirname(os.path.abspath(__file__)), "make_video.swift")
+            ok = subprocess.run(["swift", helper, dest, "4"] + frames, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL).returncode == 0
+        elif shutil.which("ffmpeg"):
+            pattern = os.path.join(tmp, "f%02d.jpg")
+            ok = subprocess.run(
+                ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-framerate", "4",
+                 "-i", pattern, "-c:v", "libx264", "-pix_fmt", "yuv420p", dest],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    if ok:
+        os.utime(dest, (taken, taken))
+    return ok
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "demo-photos"
-    marker = os.path.join(out, ".photocull-demo")
+    marker = os.path.join(out, ".cullreel-demo")
     if os.path.exists(out):
         # Only ever replace a folder this script made: never delete someone's photos.
         if not os.path.exists(marker):
@@ -184,7 +234,11 @@ def main():
     for original in (first, dest):
         shutil.copy2(original, os.path.join(out, "second-import", os.path.basename(original)))
         print("second-import/%s  exact copy" % os.path.basename(original))
-    print("\nWrote %d files to %s. Now run:  ./photocull.sh %s" % (number + 2, out, out))
+    written = number + 2
+    if make_video(os.path.join(out, "DSC_0100.MOV"), START + 10800):
+        written += 1
+        print("DSC_0100.MOV  sunset    video")
+    print("\nWrote %d files to %s. Now run:  cullreel %s" % (written, out, out))
 
 
 if __name__ == "__main__":

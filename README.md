@@ -1,278 +1,173 @@
-# photocull
+<h1 align="center"><img src="docs/banner.svg" alt="cullreel. Compare similar shots, keep the best one and trim your videos." width="100%"></h1>
 
-Clear out duplicate and look-alike photos from a camera card or photo folder.
-photocull groups the shots that show the same thing, scores each one for focus,
-tilt and exposure, and lets you move the ones you don't want to the Trash in one
-batch.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0b76b8" alt="License: MIT"></a>
+  <a href="https://github.com/rexllz/cullreel/releases/latest"><img src="https://img.shields.io/github/v/release/rexllz/cullreel?label=release&amp;color=e09b3d" alt="Latest release"></a>
+  <a href="#platform-support"><img src="https://img.shields.io/badge/platform-Linux%20%C2%B7%20macOS-3d6f86" alt="Platform: Linux and macOS"></a>
+  <a href="https://github.com/rexllz/cullreel/actions/workflows/checks.yml"><img src="https://img.shields.io/github/actions/workflow/status/rexllz/cullreel/checks.yml?branch=main&amp;label=checks" alt="Automated checks"></a>
+</p>
 
-It runs entirely on your Mac: a small local web page, no account, no upload,
-nothing to install. You can also review from your phone over Wi-Fi by scanning
-a QR code.
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#try-it-without-your-own-photos">Sample files</a> ·
+  <a href="#platform-support">Supported formats</a> ·
+  <a href="docs/guide.md">Guide</a> ·
+  <a href="#privacy-and-safety">Privacy</a>
+</p>
 
-![Review page: groups of similar shots with scores](docs/review.png)
+## What is Cullreel?
 
-> [!NOTE]
-> photocull moves files to the Trash at your request. Review before you empty
-> the Trash, and see [Privacy and safety](#privacy-and-safety) for the risks,
-> in particular the [warning about phone access](#review-from-your-phone).
+Compare similar photos, pick the best take and trim videos in your browser
+on Linux or macOS. Files stay on your computer unless you enable phone access.
+Cullreel was called photocull until the end of 2026.
+
+## Quick start
+
+**Linux x86-64**, with glibc 2.34 or newer (most distributions since 2022).
+Download, unpack and run:
+
+```sh
+curl -LO https://github.com/rexllz/cullreel/releases/download/v0.4.0/cullreel-0.4.0-linux-x86_64.tar.gz
+tar -xzf cullreel-0.4.0-linux-x86_64.tar.gz
+./cullreel-0.4.0-linux-x86_64/cullreel
+```
+
+Videos also need `ffmpeg` and `ffprobe`. To remove Cullreel, delete the folder.
+The [release page](https://github.com/rexllz/cullreel/releases/tag/v0.4.0) has the checksum.
+
+**macOS, or from source.** Use Git and [Rust](https://rustup.rs) with Cargo. On macOS
+you also need the Xcode command line tools.
+
+```sh
+git clone https://github.com/rexllz/cullreel.git
+cd cullreel
+./cullreel.sh
+```
+
+The launcher builds the app on first use. Either way a local review page opens
+in your browser. See [requirements](#requirements) for optional formats.
+Choose a folder or paste a path. Scanning leaves the originals untouched.
+Select **Quit** or press **Ctrl+C** in the terminal to stop.
+
+> [!IMPORTANT]
+> Check the selections before choosing **Keep best** or applying a trim.
+> Rejected files and replaced videos move to the Trash. For files over
+> 4 MiB, [duplicate detection samples the contents](docs/guide.md#both-platforms).
+> Keep a backup and review the results before emptying the Trash.
+
+![Similar shots grouped for comparison with focus and exposure scores](docs/review.png)
+
+- [Compare duplicate photos and bursts](docs/guide.md#reviewing-photos) side by side.
+- [Preview video cuts](docs/guide.md#reviewing--trimming-videos) before exporting.
+- [Phone access](docs/guide.md#review-from-your-phone--send-to-phone) is off by default.
+  Only enable it on a trusted network. Files travel over unencrypted HTTP.
+
+## Platform support
+
+| | macOS | Linux |
+|---|---|---|
+| Review page, grouping, phone access | Yes | Yes |
+| Media engine | Swift helper using ImageIO, AVFoundation and Vision | In-process Rust decoder, plus `ffmpeg` / `ffprobe` |
+| Photos | Formats macOS ImageIO can read, including JPEG, HEIC and camera RAW | JPEG, PNG, TIFF, WebP; HEIC/HEIF with `heif-convert`; TIFF-based RAW via the embedded JPEG preview |
+| Videos | Formats AVFoundation can read, typically `.MOV` / `.MP4` / `.M4V` | `.MOV` / `.MP4` / `.M4V` / `.AVI` through the MP4 parser and `ffmpeg` |
+| Photo score | Focus (faces or salient subject when Vision finds one), tilt, exposure; Apple face-capture quality is blended in | Focus of the whole frame, tilt, exposure |
+| Video junk detection | Vision scene labels plus heuristics: `floor`, `wall`, `pocket`, `dark`, `blank`, `empty`, `blur`, `shake` | Heuristics only: `dark`, `blank`, `empty`, `blur`, `shake` |
+| Trim export | AVFoundation passthrough, then highest-quality re-encode | `ffmpeg` stream copy, then H.264/AAC re-encode |
+| Trash | macOS Trash | FreeDesktop Trash, including a camera card or external drive |
+| Folder chooser | macOS folder dialog | Desktop portal; you can always paste a path |
+| Cache | `~/Library/Caches/cullreel/` | `$XDG_CACHE_HOME/cullreel/` or `~/.cache/cullreel/` |
+
+The review workflow is the same on both systems. Scores and auto-detected cuts
+are starting suggestions, not verdicts — always compare by eye before emptying
+the Trash.
 
 ## Requirements
 
-- macOS (uses the system's image tools and Vision framework)
-- Xcode command line tools, which provide Python 3 and the Swift compiler:
+Building from source downloads Rust crates, so that machine needs network access
+once. After that, Cullreel itself stays on the local computer.
+
+### macOS
+
+- macOS
+- Xcode command line tools (provides the Swift compiler):
 
   ```sh
   xcode-select --install
   ```
 
-There are no Python packages to install.
+- Rust / Cargo (`brew install rust` or `rustup`)
+- A web browser
 
-## Quick start
+### Linux
+
+- Rust / Cargo, only to build from source
+- `ffmpeg` and `ffprobe` for video thumbnails, analysis and trim
+- `heif-convert` from libheif if you want HEIC/HEIF photos
+- A desktop portal (`xdg-desktop-portal`) for the folder chooser; pasting a
+  folder path works without it
+- `xdg-open` to launch the browser and the file manager
+- A web browser
+
+Photos can still be reviewed if `ffmpeg` is missing. Video thumbnails,
+analysis and trim need `ffmpeg` and `ffprobe`.
+
+## Try it without your own photos
+
+Run these commands from the checkout. The optional Python 3 script creates
+`demo-photos` and replaces its own previous output. Keep personal files
+out of that directory.
 
 ```sh
-git clone https://github.com/rexllz/photocull.git
-cd photocull
-./photocull.sh
+python3 demo/make_demo.py
+./cullreel.sh demo-photos
 ```
-
-Your browser opens the start page. Choose a folder (or paste its path), wait for
-the scan, then review. Press `Ctrl+C` in the terminal to quit.
-
-![Start page](docs/welcome.png)
-
-To skip the chooser, pass the folder: `./photocull.sh /path/to/photos`.
-
-### Try it without your own photos
-
-```sh
-python3 demo/make_demo.py      # draws 17 synthetic "photos" into ./demo-photos
-./photocull.sh demo-photos
-```
-
-The script only ever replaces a folder it created itself.
 
 The demo set contains bursts where one frame is good, one is tilted and one is
-out of focus, plus exact copies and a few one-off scenes. The screenshots in
-this README were taken from it.
-
-### What to expect on the first run
-
-- The first scan reads every file: allow a few minutes for a few thousand
-  photos. Later scans reuse a cache and only read new or changed files.
-- The first run also compiles a small Swift helper (about 30 seconds, once).
-- macOS may ask whether the terminal can access the folder or removable volume
-  you picked. Allow it, or the scan finds nothing.
-
-## Reviewing
-
-Each group shows the shots side by side, best first.
-
-- Click a shot to switch it between **KEEP** and **TRASH**.
-- **Keep best only** / **Keep all** work per group, or on every group shown.
-- **View** opens a shot full size; `←` `→` flip between the shots of a group.
-- **Move to Trash** moves everything marked to the macOS Trash. Nothing is
-  deleted permanently until you empty the Trash.
-
-Tabs:
-
-| Tab | Shows |
-|---|---|
-| **All** | Every group |
-| **Identical** | Byte-for-byte copies, e.g. a card imported twice. Extras start out marked for the Trash. |
-| **Similar** | Look-alike shots: bursts, retakes, a subject that moved. Nothing is pre-marked. |
-| **Unique** | Every shot with no look-alike, so you can see what was left out and trash any of those too. |
-
-![Unique tab](docs/unique.png)
-
-Controls:
-
-- **Strict / Loose**: how alike two shots must look to be grouped.
-- **Taken within**: how close in time shots must be to count as one burst.
-- **Refresh**: pick up files added to the folder since the scan.
-
-Keys: `J`/`K` next/previous group, `1`–`9` toggle a shot, `B` keep best only,
-`A` keep all, `Space` full size, `X` toggle while full size, `Esc` close.
-
-## Review from your phone
-
-<img src="docs/phone.png" alt="Review page on a phone" width="300">
-
-> [!WARNING]
-> **Phone access is not encrypted.** While it is switched on, the page and its
-> key travel over your Wi-Fi as plain HTTP. On a network shared with people you
-> don't know (public, office, hotel, some apartment-building Wi-Fi), someone
-> capturing traffic could read the key and then **view or trash the photos in
-> the open folder**. Only switch it on when you trust everyone on the Wi-Fi
-> (or use your phone's own hotspot), and switch it off when you're done. It is
-> off by default.
-
-You can review on a phone while the photos stay on the Mac:
-
-1. On the Mac's review page, click **Phone** and confirm. macOS may ask to
-   allow incoming connections; choose Allow.
-2. Scan the QR code with the phone's camera. The same review page opens in the
-   phone's browser, laid out for a small screen.
-3. Tap a shot to mark it, tap **View** to see it full size (swipe to flip
-   between shots, pinch to zoom), and use **Move to Trash** as on the Mac. Files
-   are moved to the Trash on the Mac; nothing on the phone is touched.
-4. Click **Phone: on** → **Turn off phone access** when you're done.
-
-Both devices must be on the same Wi-Fi, and the Mac must stay awake. Some
-networks (guest, hotel, some shared building Wi-Fi) block devices from reaching
-each other; phone access cannot work there.
-
-## Scores and the "Best" shot
-
-Every shot in a group gets a score out of 100, with its three parts shown:
-
-| Check | Weight | How it is measured |
-|---|---|---|
-| **Focus** | 40% | Edge sharpness (Tenengrad) inside the subject: the faces if there are any, otherwise the region that draws the eye. Shown relative to the sharpest shot in the group. With faces, Apple's face capture quality (blur, eyes, expression) is blended in. |
-| **Level** | 35% | The tilt of the longest straight near-level edge (horizon, shoreline, railing), found with a Hough transform. "Tilt n/a" means there is no such line; the check is then left out of the score. |
-| **Exposure** | 25% | Share of the frame blown to white or crushed to black, plus overall brightness. |
-
-The best shot is listed first. A clearly over- or under-exposed shot is never
-best while another is available; then the highest score wins; ties fall back to
-having a RAW file, more pixels, a larger file, and a name without "copy".
-
-The score is a starting suggestion, not a verdict. It cannot judge composition
-or expression, and tilt in particular can be fooled by a slope or a receding
-shoreline. Compare by eye before trashing similar shots.
-
-## How it works
-
-```mermaid
-flowchart LR
-    subgraph Browser
-        P[Review page on the Mac<br>or a phone via QR code]
-    end
-    subgraph "Local server (127.0.0.1; Wi-Fi only if you switch phone access on)"
-        S[HTTP server<br>session key required]
-    end
-    subgraph "Logic"
-        A[Scan<br>thumbnails + capture time] --> B[Fingerprint<br>shape hash + colour grid]
-        A --> Q[Score<br>focus · tilt · exposure]
-        B --> G[Group<br>identical · near-identical · same scene]
-        Q --> R[Rank<br>pick Best]
-        G --> R
-    end
-    C[(Cache<br>~/Library/Caches/photocull)]
-    T[(macOS Trash)]
-    P <-->|JSON + images| S
-    S --> A
-    R --> S
-    A <--> C
-    S -->|marked shots| T
-```
-
-1. **Scan.** Walks the folder and uses `sips` (built into macOS) to make a
-   small thumbnail of each photo and read its capture time. Because the system
-   does the decoding, RAW formats macOS understands (such as Nikon `.NEF`) are
-   read the same way as JPEGs.
-2. **Fingerprint.** Each thumbnail is reduced to a 256-bit shape hash (where
-   the picture gets brighter or darker) and a 4×4 grid of average colours.
-3. **Score.** A Swift helper (`photocull/photoscore.swift`) measures focus,
-   tilt and exposure once per photo using the Vision framework.
-4. **Group.** Shots are grouped when:
-   - their file contents are identical; or
-   - shape and colour both match closely, whenever they were taken (resized or
-     re-saved copies); or
-   - they were taken moments apart and show the same scene: the colours sit in
-     the same places even if the subject moved, or the shapes line up across a
-     moderate exposure change.
-
-   A shot joins a burst only if it resembles the burst's first shot as well as
-   its latest, so a slowly changing sequence cannot chain unrelated pictures
-   into one group.
-5. **Rank.** Within each group the shots are ordered by score.
-6. **Trash.** Marked files are moved to the Trash with the system's own Trash
-   function, never deleted outright.
-
-A RAW file and its same-named JPEG in one folder (`DSC_0001.NEF` +
-`DSC_0001.JPG`) count as one shot and are kept or trashed together.
-
-Layout:
-
-```
-photocull.sh                launcher
-photocull/__main__.py       command line entry
-photocull/index.py          scan, thumbnails, fingerprints, cache, scoring driver
-photocull/photoscore.swift  focus / tilt / exposure measurements
-photocull/grouping.py       shots, grouping rules, scores and ranking
-photocull/server.py         local web server and actions
-photocull/trash.py          move to Trash
-photocull/web/index.html    the page
-demo/make_demo.py           synthetic demo photos
-tests/                      unit tests
-```
+out of focus, plus exact copies, a few one-off scenes and a 3-second clip.
+On macOS the script uses `sips` and, when Swift is available, writes the demo
+clip. On Linux it uses `ffmpeg`.
 
 ## Privacy and safety
 
-- **Nothing leaves your network.** There are no calls to the internet,
-  analytics or third-party services, and the page loads no external scripts or
-  fonts.
-- **Local only by default.** The server listens on `127.0.0.1`, so other
-  devices on your network cannot reach it.
-- **Phone access is opt-in.** Only while you switch it on does the app also
-  answer on your Wi-Fi address. The phone gets its own random key (in the QR
-  code), which stops working the moment you switch phone access off. From the
-  phone you can review and trash within the open folder only: choosing other
-  folders stays on the Mac.
-- **Phone access is not encrypted.** The connection is plain HTTP inside your
-  network. On Wi-Fi shared with people you don't know (public, office, some
-  apartment-building networks), someone capturing traffic could read the key
-  and then view or trash the photos in the open folder. Use phone access on
-  Wi-Fi you trust and switch it off afterwards.
-- **Session key.** The link printed at start-up contains a random key. Every
-  request must carry it, so other users logged in to the same Mac cannot view
-  your photos or trash anything. Treat the link like a password while the app
-  is running; it stops working when you quit.
-- **Browser hardening.** Changes need both the session cookie and a token only
-  the page knows, requests addressed to any other host name are refused, and
-  responses forbid framing and loading anything from other sites.
-- **Trash, not delete.** Files go to the macOS Trash and can be restored until
-  you empty it. On a camera card or external drive they go to that volume's
-  own Trash and keep using its space until you empty the Trash with the volume
-  connected.
-- **Your photo folder is never written to.** Thumbnails, scores and the index
-  live in `~/Library/Caches/photocull/`; delete that folder to wipe them.
-- **Photos only.** Videos are not scanned or shown, and the Trash action
-  refuses them. (`INCLUDE_VIDEOS` in `photocull/index.py` turns them on; that
-  path is less tested.)
+- **Files stay on your computer.** The page works without internet access and
+  listens on `127.0.0.1`.
+- **Phone access is off by default and not encrypted.** Turn it on only on a
+  network you trust, and off when you finish.
+- **Nothing is deleted right away.** Rejected files and replaced videos go to
+  the Trash. **Undo** is available for ten seconds.
 
-### Reporting a security problem
-
-Please open an issue on the repository, without including private details of
-your own setup.
-
-## Limitations
-
-- macOS only.
-- Developed and checked mostly against camera JPEGs. RAW files rely on macOS
-  decoding and have had little testing.
-- Files larger than 4 MB are compared by size plus three 1 MB samples (start,
-  middle, end) rather than every byte, to keep scanning fast.
-- A retake with a very different exposure may not be grouped with its
-  siblings, because grouping looks at colour.
-- Very plain frames (dark or blank shots) can be grouped as similar.
-- The score weights and thresholds are sensible defaults, not tuned on a large
-  photo collection. They live at the top of `photocull/grouping.py`.
+See [the security notes](SECURITY.md) and [where data is stored](docs/guide.md#where-data-is-stored).
 
 ## Command line options
 
-```
-./photocull.sh [folder] [--port N] [--no-open]
+```text
+cullreel [run] [folder] [--port N] [--no-open]
+cullreel stop
 
 --port N     port for the page (default 8777)
 --no-open    don't open the browser; use the printed link
 ```
 
-## Tests
+`run` and `stop` belong to the launcher, `./cullreel.sh`. After cloning, symlink it into a
+directory on your `PATH` (for example `~/.local/bin`).
 
-```sh
-python3 -m unittest discover -s tests
+## Guide
+
+<a id="start-from-any-directory"></a><a id="reviewing-photos"></a><a id="reviewing--trimming-videos"></a><a id="review-from-your-phone--send-to-phone"></a><a id="scores-and-the-best-shot"></a><a id="how-it-works"></a><a id="where-data-is-stored"></a><a id="limitations"></a>
+
+- [Start from any directory](docs/guide.md#start-from-any-directory)
+- [Review photos](docs/guide.md#reviewing-photos) and [trim videos](docs/guide.md#reviewing--trimming-videos)
+- [Shortcuts, filters and sorting](docs/guide.md#filtering-sorting--shortcuts)
+- [Use your phone](docs/guide.md#review-from-your-phone--send-to-phone)
+- [How shots are scored](docs/guide.md#scores-and-the-best-shot)
+- [Limitations](docs/guide.md#limitations)
+- [How it works](docs/guide.md#how-it-works)
+
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
+
+Copyright (c) 2026 rexllz. Keep the license notice when you redistribute the code.
+If you build on it, please credit it with a link:
+
+```md
+Based on [Cullreel](https://github.com/rexllz/cullreel) by rexllz
 ```
-
-## Licence
-
-MIT. See [LICENSE](LICENSE).

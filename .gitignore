@@ -2,3 +2,5 @@ __pycache__/
 *.pyc
 .DS_Store
 demo-photos/
+rust/target/
+dist/
