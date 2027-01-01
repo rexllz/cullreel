@@ -1,5 +1,7 @@
 use std::collections::HashMap;
 use std::fs::{self, OpenOptions};
+#[cfg(target_os = "linux")]
+use std::future::Future;
 use std::io::{ErrorKind, Write};
 use std::net::Ipv4Addr;
 use std::os::unix::ffi::OsStrExt;
@@ -11,6 +13,10 @@ use image::{GrayImage, Luma};
 use qrcode::{Color, QrCode};
 
 use crate::db::home_dir;
+
+/// How long a file manager may take to start before the plain way is tried.
+#[cfg(target_os = "linux")]
+const PORTAL_PATIENCE: std::time::Duration = std::time::Duration::from_secs(5);
 
 pub fn open_url(url: &str) -> bool {
     spawn_ok(open_cmd(), &[url])
@@ -46,25 +52,34 @@ pub fn reveal(path: &str) -> bool {
     }
 }
 
+/// Ask the desktop portal and wait for its answer. Call it from a blocking task.
+///
+/// The portal library keeps its first connection for the life of the program, and
+/// that connection is served by the runtime it was made on. So always use the
+/// server's runtime: with a short-lived one, every later request hangs.
+#[cfg(target_os = "linux")]
+fn ask_portal<T>(request: impl Future<Output = Option<T>>) -> Option<T> {
+    tokio::runtime::Handle::try_current()
+        .ok()?
+        .block_on(request)
+}
+
 #[cfg(target_os = "linux")]
 fn reveal_portal_linux(path: &str) -> bool {
-    let owned = path.to_string();
-    let handle = std::thread::spawn(move || {
-        use std::os::fd::AsFd;
-        let file = fs::File::open(&owned).ok()?;
-        let rt = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .ok()?;
-        rt.block_on(async {
-            ashpd::desktop::open_uri::OpenDirectoryRequest::default()
-                .send(&file.as_fd())
-                .await
-                .ok()?;
-            Some(true)
-        })
-    });
-    handle.join().ok().flatten().unwrap_or(false)
+    use ashpd::desktop::{open_uri::OpenDirectoryRequest, ResponseError};
+
+    let Ok(file) = fs::File::open(path) else {
+        return false;
+    };
+    ask_portal(async {
+        let request = OpenDirectoryRequest::default().send(&file);
+        let answer = tokio::time::timeout(PORTAL_PATIENCE, request).await.ok()?;
+        match answer.ok()?.response() {
+            Ok(()) | Err(ashpd::Error::Response(ResponseError::Cancelled)) => Some(()),
+            Err(_) => None,
+        }
+    })
+    .is_some()
 }
 
 pub fn play(path: &str) -> bool {
@@ -131,27 +146,20 @@ app.chooseFolder({withPrompt: "Choose the folder with your photos and videos"}).
 
 #[cfg(target_os = "linux")]
 fn pick_folder_linux() -> Option<String> {
-    let handle = std::thread::spawn(|| {
-        let rt = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
+    ask_portal(async {
+        let files = ashpd::desktop::file_chooser::SelectedFiles::open_file()
+            .title("Choose the folder with your photos and videos")
+            .accept_label("Choose")
+            .modal(true)
+            .directory(true)
+            .send()
+            .await
+            .ok()?
+            .response()
             .ok()?;
-        rt.block_on(async {
-            let files = ashpd::desktop::file_chooser::SelectedFiles::open_file()
-                .title("Choose the folder with your photos and videos")
-                .accept_label("Choose")
-                .modal(true)
-                .directory(true)
-                .send()
-                .await
-                .ok()?
-                .response()
-                .ok()?;
-            let uri = files.uris().first()?.to_string();
-            file_uri_to_path(&uri)
-        })
-    });
-    handle.join().ok().flatten()
+        let uri = files.uris().first()?.to_string();
+        file_uri_to_path(&uri)
+    })
 }
 
 #[cfg(target_os = "linux")]
@@ -723,6 +731,35 @@ pub fn is_lan_ipv4(host: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Like the portal library's connection: made by the first request, served by a
+    /// task in the background and used again by the next request.
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn portal_connection_survives_the_first_request() {
+        use tokio::sync::{mpsc, oneshot};
+        let connect = || {
+            let (tx, mut rx) = mpsc::channel::<oneshot::Sender<u8>>(1);
+            tokio::spawn(async move {
+                while let Some(reply) = rx.recv().await {
+                    let _ = reply.send(7);
+                }
+            });
+            tx
+        };
+        let connection = tokio::task::spawn_blocking(move || ask_portal(async { Some(connect()) }))
+            .await
+            .unwrap()
+            .unwrap();
+        let answer = tokio::task::spawn_blocking(move || {
+            ask_portal(async {
+                let (tx, rx) = oneshot::channel();
+                connection.send(tx).await.ok()?;
+                rx.await.ok()
+            })
+        });
+        assert_eq!(answer.await.unwrap(), Some(7));
+    }
 
     #[test]
     fn qr_png_has_png_header() {

@@ -1880,7 +1880,10 @@ $("phoneoff").onclick = async () => {
   catch (e) { toast(e.message); }
   $("phonebox").classList.remove("open");
 };
-$("boxreveal").onclick = () => post("/api/reveal", { id: box.group.shots[box.i].id });
+$("boxreveal").onclick = async () => {
+  const shown = await post("/api/reveal", { id: box.group.shots[box.i].id }).catch(() => null);
+  if (!shown || !shown.ok) toast("Could not open the folder.");
+};
 $("boxplay").onclick = () => { const v = $("boxstage").querySelector("video"); if (v) v.pause();
                                post("/api/play", { id: box.group.shots[box.i].id }); };
 $("boxstate").onclick = () => toggle(box.group, box.group.shots[box.i].id);
