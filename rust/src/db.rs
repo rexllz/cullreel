@@ -9,7 +9,9 @@ use sha1::{Digest, Sha1};
 use crate::model::FileRow;
 
 pub const QUALITY_VERSION: i64 = 1;
-pub const VIDEO_VERSION: i64 = 1;
+/// Raised when stored video analyses have to be made again. Linux is at 2 since its frame times were
+/// corrected. macOS results come from `mediabridge.swift`, which writes the same number.
+pub const VIDEO_VERSION: i64 = if cfg!(target_os = "macos") { 1 } else { 2 };
 pub const PREVIEW_CACHE_BYTES: u64 = 500 * 1024 * 1024;
 
 const SCHEMA: &str = "

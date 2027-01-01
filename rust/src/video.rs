@@ -296,7 +296,7 @@ pub fn op_video_analyze(req: &Value) -> Value {
     }
 
     let mut out = json!({
-        "v": 1,
+        "v": crate::db::VIDEO_VERSION,
         "duration": (info.duration * 100.0).round() / 100.0,
         "w": info.w,
         "h": info.h,
@@ -722,8 +722,9 @@ fn extract_frames_single_pass(
         return None;
     }
     let fps = 1.0 / step;
+    // `round=up` picks the frame on screen at each time. The default picks one half a step later.
     let vf = format!(
-        "fps=fps={fps:.6}:start_time={t0:.4}:eof_action=pass,scale='min({max_px},iw)':'min({max_px},ih)':force_original_aspect_ratio=decrease",
+        "fps=fps={fps:.6}:start_time={t0:.4}:round=up:eof_action=pass,scale='min({max_px},iw)':'min({max_px},ih)':force_original_aspect_ratio=decrease",
         t0 = times[0]
     );
     let out = Command::new("ffmpeg")
@@ -1057,6 +1058,48 @@ mod tests {
                 .sum();
             let mean = diff as f64 / ours.as_raw().len() as f64;
             assert!(mean < 1.0, "{src}: mean difference {mean}");
+        }
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn analyzed_frames_are_the_ones_at_their_times() {
+        if !ffmpeg_ready() {
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("cullreel-times-{}", rand::random::<u64>()));
+        fs::create_dir_all(&dir).unwrap();
+        for duration in [6.0, 10.0] {
+            // The picture gets brighter all the time, so its brightness tells its age.
+            let src = dir.join(format!("{duration}.mp4"));
+            assert!(Command::new("ffmpeg")
+                .args([
+                    "-hide_banner",
+                    "-loglevel",
+                    "error",
+                    "-y",
+                    "-f",
+                    "lavfi",
+                    "-i"
+                ])
+                .arg(format!(
+                    "color=c=black:s=160x90:r=30:d={duration},format=gray,geq=lum=30+15*T"
+                ))
+                .args(["-c:v", "libx264", "-crf", "4", "-pix_fmt", "yuv420p"])
+                .arg(&src)
+                .status()
+                .unwrap()
+                .success());
+            let src = src.to_str().unwrap();
+            let times = sample_times(duration);
+            let frames = extract_frames_single_pass(src, &times, 160).unwrap();
+            assert_eq!(frames.len(), times.len());
+            for (t, img) in &frames {
+                let wanted = extract_frame(src, *t, 160).unwrap();
+                let level = |img: &DynamicImage| gray_stats(to_gray(img).as_raw(), 1).0;
+                let late = (level(img) - level(&wanted)) / 15.0;
+                assert!(late.abs() < 0.15, "{duration} s clip at {t}: {late} s late");
+            }
         }
         let _ = fs::remove_dir_all(&dir);
     }
