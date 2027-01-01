@@ -58,6 +58,9 @@ Select **Quit** or press **Ctrl+C** in the terminal to stop.
 
 ![Similar shots grouped for comparison with focus and exposure scores](docs/review.png)
 
+- **Fast on a full card.** On Linux, 1,773 photos and 76 videos were on the page in 7 seconds instead of 85.
+  The [Rust program](docs/guide.md#how-it-works) reads only the small previews inside the JPEGs and one
+  frame of each video, on all processor cores.
 - [Compare duplicate photos and bursts](docs/guide.md#reviewing-photos) side by side.
 - [Preview video cuts](docs/guide.md#reviewing--trimming-videos) before exporting.
 - [Phone access](docs/guide.md#review-from-your-phone--send-to-phone) is off by default.

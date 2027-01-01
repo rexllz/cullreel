@@ -90,6 +90,19 @@
     <p class="soft">在 Linux 上用一张没打开过的相机存储卡实测。RAW 文件，或者相机没有存预览图，会慢一些。</p>
   </section>
 
+  <section id="engine" class="wide">
+    <h2>85 秒怎么变成 7 秒</h2>
+    <p>以前，Cullreel 为了做一张小图，要把每张照片从头读到尾。多开线程没有用，因为慢的是存储卡。少读才有用。</p>
+    <dl class="more">
+      <div><dt>照片：只读小预览图</dt><dd>先查出 JPEG 里存了哪些预览图，再读够用的最小一张。这张卡上的照片有 16.5 GB，Cullreel 连视频在内只读了不到 1 GB。</dd></div>
+      <div><dt>视频：只读一帧</dt><dd>自己找出一个关键帧，只把它交给 ffmpeg。让 ffmpeg 自己找，每个视频要先读 30 到 45 MB 才出第一张图。</dd></div>
+      <div><dt>一个 Rust 程序，用上所有核心</dt><dd>读文件、分组、数据库和网页都在一个 Rust 程序里。读文件用上所有核心，较慢的评分放到后台，不耽误你挑照片。</dd></div>
+      <div><dt>分组不用两两比较</dt><dd>每张照片有一个简短的指纹，只有指纹里有一段相同的才互相比较，不用每张都和其他所有照片比。</dd></div>
+      <div><dt>评分不靠 AI 模型</dt><dd>对焦、倾斜和曝光都是从画面直接算出来的。在 Mac 上，还会用苹果自带的 Vision 看人脸。</dd></div>
+    </dl>
+    <p class="soft">这套更快的读法用在 Linux 上。Mac 上由苹果自己的工具读图。<a href="https://github.com/rexllz/cullreel/blob/main/docs/guide.md#how-it-works">Cullreel 怎么工作（英文）↗</a></p>
+  </section>
+
   <section id="phone" class="wide">
     <h2>用手机挑，或者把原图传到手机</h2>
     <p>点 Phone，用手机扫码。可以躺在沙发上挑，也可以在电脑上选好，直接传过去。不用装应用，不用数据线，也不用账号。</p>

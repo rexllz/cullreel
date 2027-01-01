@@ -90,6 +90,19 @@
     <p class="soft">Measured on Linux with a camera card that had not been opened before. RAW files and cameras without such previews take longer.</p>
   </section>
 
+  <section id="engine" class="wide">
+    <h2>How 85 seconds became 7</h2>
+    <p>Cullreel used to read every photo from start to end, only to make a small picture of it. More threads did not help, because the card was the slow part. Reading less did.</p>
+    <dl class="more">
+      <div><dt>Photos: only the small preview</dt><dd>It looks up the previews inside the JPEG and reads the smallest one that is big enough. The photos on this card are 16.5 GB. Cullreel read less than 1 GB, videos included.</dd></div>
+      <div><dt>Videos: one frame</dt><dd>It finds a key frame by itself and hands only that to ffmpeg. On its own, ffmpeg read 30 to 45 MB of each video before showing the first picture.</dd></div>
+      <div><dt>One Rust program, all cores</dt><dd>Reading, grouping, the database and the page are one program written in Rust. Files are read on all cores, and the slower scoring goes on in the background while you choose.</dd></div>
+      <div><dt>Grouping without comparing everything</dt><dd>Each photo gets a short fingerprint, and only photos that share a part of it are compared, not each one with all the others.</dd></div>
+      <div><dt>Scores without an AI model</dt><dd>Focus, tilt and exposure are calculated from the picture. On a Mac, Apple’s built-in Vision also looks at faces.</dd></div>
+    </dl>
+    <p class="soft">The faster reading is for Linux. On a Mac, Apple’s own tools read the pictures. <a href="https://github.com/rexllz/cullreel/blob/main/docs/guide.md#how-it-works">How Cullreel works ↗</a></p>
+  </section>
+
   <section id="phone" class="wide">
     <h2>Choose on your phone, or send originals to it</h2>
     <p>Click Phone and scan the code. Then choose on the sofa, or pick photos on the computer and send them over. No app, no cable, no account.</p>
