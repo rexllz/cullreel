@@ -238,7 +238,7 @@ def main():
     if make_video(os.path.join(out, "DSC_0100.MOV"), START + 10800):
         written += 1
         print("DSC_0100.MOV  sunset    video")
-    print("\nWrote %d files to %s. Now run:  cullreel %s" % (written, out, out))
+    print("\nWrote %d files. Open this folder in Cullreel:\n%s" % (written, os.path.abspath(out)))
 
 
 if __name__ == "__main__":

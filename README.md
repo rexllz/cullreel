@@ -113,14 +113,18 @@ analysis and trim need `ffmpeg` and `ffprobe`.
 
 ## Try it without your own photos
 
-Run these commands from the checkout. The optional Python 3 script creates
-`demo-photos` and replaces its own previous output. Keep personal files
-out of that directory.
+A small Python 3 script makes a folder of sample pictures. It works with the
+download and with a source checkout:
 
 ```sh
-python3 demo/make_demo.py
-./cullreel.sh demo-photos
+curl -LO https://raw.githubusercontent.com/rexllz/cullreel/main/demo/make_demo.py
+python3 make_demo.py demo-photos
 ```
+
+Then open `demo-photos` from the Cullreel page, or start with it:
+`./cullreel-0.4.0-linux-x86_64/cullreel demo-photos` for the download,
+`./cullreel.sh demo-photos` in a checkout. Running the script again replaces
+what it made, so keep personal files out of that folder.
 
 The demo set contains bursts where one frame is good, one is tilted and one is
 out of focus, plus exact copies, a few one-off scenes and a 3-second clip.
@@ -141,15 +145,17 @@ See [the security notes](SECURITY.md) and [where data is stored](docs/guide.md#w
 ## Command line options
 
 ```text
-cullreel [run] [folder] [--port N] [--no-open]
-cullreel stop
+cullreel [folder] [--port N] [--no-open]
 
 --port N     port for the page (default 8777)
 --no-open    don't open the browser; use the printed link
 ```
 
-`run` and `stop` belong to the launcher, `./cullreel.sh`. After cloning, symlink it into a
-directory on your `PATH` (for example `~/.local/bin`).
+To stop, press **Ctrl+C** in the terminal or **Quit** on the page.
+
+In a source checkout, `./cullreel.sh` takes the same options and builds first when needed.
+It also has `./cullreel.sh stop`, which stops every running Cullreel. You can symlink it into
+a directory on your `PATH` (for example `~/.local/bin`).
 
 ## Guide
 
