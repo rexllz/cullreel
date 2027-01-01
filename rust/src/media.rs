@@ -45,7 +45,7 @@ fn op_photo(req: &Json) -> Json {
     };
     let thumb_path = req.get("thumb").and_then(|v| v.as_str()).unwrap_or("");
     let max_px = req.get("max_px").and_then(|v| v.as_u64()).unwrap_or(480) as u32;
-    let Some(decoded) = decode_oriented(path) else {
+    let Some(decoded) = decode_small(path, max_px).or_else(|| decode_oriented(path)) else {
         return json!({"error": "unreadable"});
     };
     let thumb = resize_max(&decoded.image, max_px);
@@ -147,6 +147,24 @@ pub fn decode_oriented(path: &str) -> Option<Decoded> {
     let (width, height) = image.dimensions();
     Some(Decoded {
         image,
+        width,
+        height,
+        taken: meta.taken,
+    })
+}
+
+/// Like `decode_oriented`, from a preview inside the file with at least `min_side`
+/// pixels on its longest side. The size is the one of the main picture.
+fn decode_small(path: &str, min_side: u32) -> Option<Decoded> {
+    let preview = crate::previews::load(path, min_side)?;
+    let meta = read_exif(path);
+    let (width, height) = if meta.orientation >= 5 {
+        (preview.height, preview.width)
+    } else {
+        (preview.width, preview.height)
+    };
+    Some(Decoded {
+        image: apply_orientation(preview.image, meta.orientation),
         width,
         height,
         taken: meta.taken,

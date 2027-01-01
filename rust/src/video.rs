@@ -1,4 +1,5 @@
 use std::fs;
+use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::OnceLock;
@@ -81,7 +82,9 @@ fn video_thumb(
     }
     let src = crate::mp4::sibling_proxy(path).unwrap_or_else(|| path.to_string());
     let t = (duration * 0.25).min(1.0);
-    extract_frame(&src, t, max_px)
+    crate::mp4::key_frame_clip(&src, t)
+        .and_then(|clip| decode_clip_frame(&clip, max_px))
+        .or_else(|| extract_frame(&src, t, max_px))
 }
 
 pub fn op_video_analyze(req: &Value) -> Value {
@@ -850,11 +853,41 @@ fn split_mjpeg_stream(buf: &[u8]) -> Vec<&[u8]> {
     frames
 }
 
-fn extract_frame(path: &str, t: f64, max_px: u32) -> Option<DynamicImage> {
-    let vf = format!(
+fn fit_filter(max_px: u32) -> String {
+    format!(
         "scale='min({0},iw)':'min({0},ih)':force_original_aspect_ratio=decrease",
         max_px
-    );
+    )
+}
+
+/// The first frame of a small MP4/MOV in memory.
+fn decode_clip_frame(clip: &[u8], max_px: u32) -> Option<DynamicImage> {
+    let mut child = Command::new("ffmpeg")
+        .args(["-hide_banner", "-loglevel", "error"])
+        // One frame gains nothing from the many decoder threads ffmpeg would start.
+        .args(["-threads", "1", "-f", "mov", "-i", "pipe:0"])
+        .args(["-frames:v", "1", "-vf", &fit_filter(max_px)])
+        .args(["-f", "image2pipe", "-vcodec", "mjpeg", "-"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    let mut stdin = child.stdin.take()?;
+    let out = std::thread::scope(|s| {
+        // ffmpeg may stop reading early, which is fine.
+        s.spawn(move || stdin.write_all(clip));
+        child.wait_with_output()
+    })
+    .ok()?;
+    if !out.status.success() || out.stdout.is_empty() {
+        return None;
+    }
+    image::load_from_memory(&out.stdout).ok()
+}
+
+fn extract_frame(path: &str, t: f64, max_px: u32) -> Option<DynamicImage> {
+    let vf = fit_filter(max_px);
     let out = Command::new("ffmpeg")
         .args([
             "-hide_banner",
@@ -965,6 +998,67 @@ mod tests {
     fn escapes_single_quotes_in_concat_paths() {
         let escaped = escape_concat_path(Path::new("/tmp/rex's clip/part 0.mp4"));
         assert_eq!(escaped, "/tmp/rex'\\''s clip/part 0.mp4");
+    }
+
+    /// A moving test picture with a key frame every half second.
+    fn make_clip(dst: &Path, codec: &[&str]) -> bool {
+        Command::new("ffmpeg")
+            .args(["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi"])
+            .args(["-i", "testsrc=duration=3:size=320x240:rate=10"])
+            .args(codec)
+            .args(["-g", "5", "-pix_fmt", "yuv420p"])
+            .arg(dst)
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false)
+    }
+
+    #[test]
+    fn key_frame_clip_shows_the_same_picture_as_ffmpeg() {
+        if !ffmpeg_ready() {
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("cullreel-key-{}", rand::random::<u64>()));
+        fs::create_dir_all(&dir).unwrap();
+        let upright = dir.join("upright.mp4");
+        assert!(make_clip(&upright, &["-c:v", "libx264", "-bf", "2"]));
+        let all_key = dir.join("all-key.mov");
+        assert!(make_clip(&all_key, &["-c:v", "mjpeg", "-an"]));
+        let turned = dir.join("turned.mov");
+        assert!(Command::new("ffmpeg")
+            .args([
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-display_rotation",
+                "90",
+                "-i"
+            ])
+            .arg(&upright)
+            .args(["-c", "copy"])
+            .arg(&turned)
+            .status()
+            .unwrap()
+            .success());
+        for (src, size) in [
+            (&upright, (320, 240)),
+            (&all_key, (320, 240)),
+            (&turned, (240, 320)),
+        ] {
+            let src = src.to_str().unwrap();
+            let clip = crate::mp4::key_frame_clip(src, 1.0).expect(src);
+            assert!((clip.len() as u64) < fs::metadata(src).unwrap().len());
+            let ours = decode_clip_frame(&clip, 480).expect(src).to_rgb8();
+            let theirs = extract_frame(src, 1.0, 480).unwrap().to_rgb8();
+            assert_eq!(ours.dimensions(), size, "{src}");
+            assert_eq!(theirs.dimensions(), size, "{src}");
+            let diff: u64 = (ours.as_raw().iter().zip(theirs.as_raw()))
+                .map(|(a, b)| a.abs_diff(*b) as u64)
+                .sum();
+            let mean = diff as f64 / ours.as_raw().len() as f64;
+            assert!(mean < 1.0, "{src}: mean difference {mean}");
+        }
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

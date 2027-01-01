@@ -338,6 +338,9 @@ Delete the cache folder any time; it is rebuilt as needed.
   unless `ffmpeg` can decode them.
 - TIFF-based RAW files (`.NEF`, `.CR2`, `.ARW`, `.DNG` and similar) are reviewed
   from the largest embedded JPEG preview, not from a full sensor decode.
+- Many cameras store smaller previews inside each JPEG. Thumbnails are made from
+  those, so a first scan reads a small part of each file. Photos without such
+  previews are read whole, and their first scan takes longer on a memory card.
 - Photo scoring uses focus, tilt and exposure of the whole frame. Face-quality
   blending is macOS-only.
 - Video analysis does not use Vision scene labels, so `floor`, `wall` and
@@ -372,9 +375,12 @@ flowchart LR
    - **macOS:** a persistent multi-core `mediabridge` worker pool reads
      thumbnails and metadata with ImageIO and AVFoundation.
    - **Linux:** the same JSON operations run in-process. Photos are decoded
-     with the `image` crate. HEIC uses `heif-convert` when needed. TIFF-based
+     with the `image` crate. Thumbnails use a preview stored in the JPEG
+     (Multi-Picture Format) when it is large enough and shows the whole
+     picture. HEIC uses `heif-convert` when needed. TIFF-based
      RAW files use the largest embedded JPEG preview. MP4/MOV metadata and
-     cover art are read from the file itself; `ffmpeg` is the fallback.
+     cover art are read from the file itself. Without cover art, one key frame
+     is read and decoded with `ffmpeg`.
      If a sibling `.LRF` or `.LRV` proxy exists, later frame extraction uses
      that smaller file.
    Content hashes run in parallel via `rayon`, and the UI opens immediately.
@@ -407,7 +413,8 @@ rust/src/grouping.rs        photo & video grouping, LSH banding, scoring, and ra
 rust/src/db.rs              SQLite WAL cache and cache pruning
 rust/src/bridge.rs          media worker pool, Trash, QR, folder picker
 rust/src/media.rs           Linux photo decode, thumbnails, fingerprints, scoring
-rust/src/mp4.rs             Linux MP4/MOV metadata and embedded cover art
+rust/src/previews.rs        Linux previews stored inside camera JPEGs
+rust/src/mp4.rs             Linux MP4/MOV metadata, embedded cover art and key frames
 rust/src/video.rs           Linux ffmpeg/ffprobe video ingest, analysis, and trim
 rust/src/platform.rs        browser open, folder portal, QR, LAN addresses, and Linux Trash
 rust/src/log.rs             TTY-aware formatted startup checks and runtime event logs

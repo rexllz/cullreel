@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
@@ -28,15 +29,192 @@ pub fn probe_and_cover(path: &str) -> Option<(Probe, Option<Vec<u8>>)> {
     Some((probe, find_cover(&moov)))
 }
 
+/// A clip in memory with only the key frame nearest to `t` seconds. Reading one
+/// frame this way takes about a megabyte; `ffmpeg` reads tens of megabytes of a
+/// high-bitrate file before it has one. The codec settings and the rotation are
+/// copied as they are. `None` for anything unusual, such as fragmented files.
+pub fn key_frame_clip(path: &str, t: f64) -> Option<Vec<u8>> {
+    let mut file = File::open(path).ok()?;
+    crate::previews::expect_scattered_reads(&file);
+    let moov = read_moov_from(&mut file)?;
+    let mut mvhd = None;
+    let mut tracks = Vec::new();
+    walk(&moov, 0, moov.len(), &mut |typ, body| {
+        match typ {
+            b"mvhd" => mvhd = Some(body),
+            b"trak" => tracks.push(body),
+            _ => {}
+        }
+        true
+    });
+    let trak = tracks
+        .into_iter()
+        .filter_map(|body| Some((parse_trak(body)?, body)))
+        .filter(|(track, _)| track.video)
+        .max_by_key(|(track, _)| track.w * track.h)?
+        .1;
+    let mut boxes: HashMap<[u8; 4], &[u8]> = HashMap::new();
+    walk(trak, 0, trak.len(), &mut |typ, body| {
+        boxes.entry(*typ).or_insert(body);
+        true
+    });
+    let get = |typ: &[u8; 4]| boxes.get(typ).copied();
+
+    let timescale = parse_mdhd_timescale(get(b"mdhd")?)?;
+    let wanted = sample_at(get(b"stts")?, (t.max(0.0) * timescale as f64) as u64)?;
+    let sample = match get(b"stss") {
+        Some(stss) => nearest_sync_sample(stss, wanted)?,
+        None => wanted, // every frame is a key frame
+    };
+    let place = locate_sample(
+        get(b"stsz")?,
+        get(b"stsc")?,
+        get(b"stco").or_else(|| get(b"co64"))?,
+        get(b"stco").is_none(),
+        sample,
+    )?;
+    if place.len == 0 || place.len as u64 > MAX_FRAME_BYTES {
+        return None;
+    }
+    let mut frame = vec![0u8; place.len as usize];
+    file.seek(SeekFrom::Start(place.offset)).ok()?;
+    file.read_exact(&mut frame).ok()?;
+
+    let words = |v: &[u32]| v.iter().flat_map(|n| n.to_be_bytes()).collect::<Vec<u8>>();
+    let ftyp = atom(b"ftyp", b"qt  \0\0\0\0qt  ");
+    let moov_with = |data_offset: u32| {
+        let stbl = [
+            atom(b"stsd", get(b"stsd")?),
+            atom(b"stts", &words(&[0, 1, 1, 1])),
+            atom(b"stsc", &words(&[0, 1, 1, 1, place.description])),
+            atom(b"stsz", &words(&[0, 0, 1, place.len])),
+            atom(b"stco", &words(&[0, 1, data_offset])),
+        ];
+        let minf = atom(b"minf", &atom(b"stbl", &stbl.concat()));
+        let mdia = [
+            atom(b"mdhd", get(b"mdhd")?),
+            atom(b"hdlr", get(b"hdlr")?),
+            minf,
+        ];
+        let trak = [atom(b"tkhd", get(b"tkhd")?), atom(b"mdia", &mdia.concat())];
+        let moov = [atom(b"mvhd", mvhd?), atom(b"trak", &trak.concat())];
+        Some(atom(b"moov", &moov.concat()))
+    };
+    let data_offset = ftyp.len() + moov_with(0)?.len() + 8;
+    let moov = moov_with(u32::try_from(data_offset).ok()?)?;
+    Some([ftyp, moov, atom(b"mdat", &frame)].concat())
+}
+
+fn atom(typ: &[u8; 4], body: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(body.len() + 8);
+    out.extend_from_slice(&((body.len() + 8) as u32).to_be_bytes());
+    out.extend_from_slice(typ);
+    out.extend_from_slice(body);
+    out
+}
+
+fn be32(b: &[u8], at: usize) -> Option<u32> {
+    let bytes = b.get(at..at.checked_add(4)?)?.try_into().ok()?;
+    Some(u32::from_be_bytes(bytes))
+}
+
+/// Number (from 0) of the sample shown at `time`, or the last one.
+fn sample_at(stts: &[u8], time: u64) -> Option<u32> {
+    let (mut first, mut start) = (0u64, 0u64);
+    for i in 0..be32(stts, 4)? as usize {
+        let count = be32(stts, 8 + i * 8)? as u64;
+        let delta = be32(stts, 12 + i * 8)? as u64;
+        let len = count.checked_mul(delta)?;
+        if time < start.checked_add(len)? {
+            return u32::try_from(first + (time - start) / delta).ok();
+        }
+        first = first.checked_add(count)?;
+        start += len;
+    }
+    u32::try_from(first.checked_sub(1)?).ok()
+}
+
+fn nearest_sync_sample(stss: &[u8], wanted: u32) -> Option<u32> {
+    (0..be32(stss, 4)? as usize)
+        .map_while(|i| be32(stss, 8 + i * 4)?.checked_sub(1))
+        .min_by_key(|sample| sample.abs_diff(wanted))
+}
+
+struct SamplePlace {
+    offset: u64,
+    len: u32,
+    description: u32,
+}
+
+fn locate_sample(
+    stsz: &[u8],
+    stsc: &[u8],
+    chunks: &[u8],
+    wide_offsets: bool,
+    sample: u32,
+) -> Option<SamplePlace> {
+    let fixed = be32(stsz, 4)?;
+    let size = |n: u64| -> Option<u32> {
+        if fixed > 0 {
+            return Some(fixed);
+        }
+        be32(
+            stsz,
+            usize::try_from(n).ok()?.checked_mul(4)?.checked_add(12)?,
+        )
+    };
+    let chunk_count = be32(chunks, 4)? as u64;
+    let runs = be32(stsc, 4)? as usize;
+    let sample = sample as u64;
+    let mut before = 0u64;
+    for i in 0..runs {
+        let at = 8 + i * 12;
+        let first = (be32(stsc, at)? as u64).checked_sub(1)?;
+        let per_chunk = be32(stsc, at + 4)? as u64;
+        let next = if i + 1 < runs {
+            (be32(stsc, at + 12)? as u64).checked_sub(1)?
+        } else {
+            chunk_count
+        };
+        let samples = next.checked_sub(first)?.checked_mul(per_chunk)?;
+        if sample >= before.checked_add(samples)? {
+            before += samples;
+            continue;
+        }
+        let chunk = usize::try_from(first + (sample - before) / per_chunk).ok()?;
+        let mut offset = if wide_offsets {
+            let high = be32(chunks, 8 + chunk * 8)? as u64;
+            high << 32 | be32(chunks, 12 + chunk * 8)? as u64
+        } else {
+            be32(chunks, 8 + chunk * 4)? as u64
+        };
+        for earlier in sample - (sample - before) % per_chunk..sample {
+            offset = offset.checked_add(size(earlier)? as u64)?;
+        }
+        return Some(SamplePlace {
+            offset,
+            len: size(sample)?,
+            description: be32(stsc, at + 8)?,
+        });
+    }
+    None
+}
+
 const MAX_MOOV_BYTES: u64 = 64 * 1024 * 1024;
+const MAX_FRAME_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_ATOM_DEPTH: usize = 16;
 
 fn read_moov(path: &str) -> Option<Vec<u8>> {
     let mut file = File::open(path).ok()?;
+    crate::previews::expect_scattered_reads(&file);
+    read_moov_from(&mut file)
+}
+
+fn read_moov_from(file: &mut File) -> Option<Vec<u8>> {
     let size = file.seek(SeekFrom::End(0)).ok()?;
     let mut offset = 0u64;
     while offset.checked_add(8).is_some_and(|end| end <= size) {
-        let (typ, atom_size, header) = read_atom_header(&mut file, offset, size)?;
+        let (typ, atom_size, header) = read_atom_header(file, offset, size)?;
         if &typ == b"moov" {
             if atom_size > MAX_MOOV_BYTES {
                 return None;
@@ -306,16 +484,21 @@ fn jpeg_from_covr(covr: &[u8]) -> Option<Vec<u8>> {
     Some(covr[start..end].to_vec())
 }
 
-fn walk(buf: &[u8], offset: usize, end: usize, f: &mut dyn FnMut(&[u8; 4], &[u8]) -> bool) {
+fn walk<'a>(
+    buf: &'a [u8],
+    offset: usize,
+    end: usize,
+    f: &mut dyn FnMut(&[u8; 4], &'a [u8]) -> bool,
+) {
     walk_depth(buf, offset, end, 0, f);
 }
 
-fn walk_depth(
-    buf: &[u8],
+fn walk_depth<'a>(
+    buf: &'a [u8],
     mut offset: usize,
     end: usize,
     depth: usize,
-    f: &mut dyn FnMut(&[u8; 4], &[u8]) -> bool,
+    f: &mut dyn FnMut(&[u8; 4], &'a [u8]) -> bool,
 ) {
     if depth >= MAX_ATOM_DEPTH || end > buf.len() {
         return;
@@ -390,14 +573,6 @@ pub fn sibling_proxy(path: &str) -> Option<String> {
 mod tests {
     use super::*;
     use std::io::Write;
-
-    fn atom(typ: &[u8; 4], body: &[u8]) -> Vec<u8> {
-        let mut out = Vec::new();
-        out.extend_from_slice(&((body.len() + 8) as u32).to_be_bytes());
-        out.extend_from_slice(typ);
-        out.extend_from_slice(body);
-        out
-    }
 
     #[test]
     fn reads_cover_and_probe_from_trailing_moov() {
@@ -511,6 +686,41 @@ mod tests {
         drop(f);
         assert!(probe(path.to_str().unwrap()).is_none());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn finds_samples_in_the_tables() {
+        let words = |v: &[u32]| v.iter().flat_map(|n| n.to_be_bytes()).collect::<Vec<u8>>();
+        // 4 samples of 10 ticks, then 6 of 5.
+        let stts = words(&[0, 2, 4, 10, 6, 5]);
+        assert_eq!(sample_at(&stts, 0), Some(0));
+        assert_eq!(sample_at(&stts, 39), Some(3));
+        assert_eq!(sample_at(&stts, 46), Some(5));
+        assert_eq!(sample_at(&stts, 9999), Some(9));
+        assert_eq!(sample_at(&words(&[0, 0]), 5), None);
+        let stss = words(&[0, 3, 1, 5, 9]);
+        assert_eq!(nearest_sync_sample(&stss, 0), Some(0));
+        assert_eq!(nearest_sync_sample(&stss, 5), Some(4));
+        assert_eq!(nearest_sync_sample(&stss, 9), Some(8));
+        assert_eq!(nearest_sync_sample(&words(&[0, 0]), 3), None);
+
+        // Chunks 1-2 hold 3 samples each, chunk 3 holds 4.
+        let stsz = words(&[0, 0, 10, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+        let stsc = words(&[0, 2, 1, 3, 1, 3, 4, 2]);
+        let stco = words(&[0, 3, 100, 200, 300]);
+        let at = |n| locate_sample(&stsz, &stsc, &stco, false, n).map(|p| (p.offset, p.len));
+        assert_eq!(at(0), Some((100, 1)));
+        assert_eq!(at(5), Some((209, 6)));
+        assert_eq!(at(8), Some((315, 9)));
+        assert_eq!(at(10), None);
+        let co64 = words(&[0, 3, 0, 100, 1, 200, 2, 300]);
+        let p = locate_sample(&stsz, &stsc, &co64, true, 6).unwrap();
+        assert_eq!((p.offset, p.len, p.description), ((2 << 32) + 300, 7, 2));
+        // Damaged tables end the search.
+        for cut in 0..stsc.len() {
+            let _ = locate_sample(&stsz, &stsc[..cut], &stco, false, 8);
+        }
+        assert!(locate_sample(&stsz, &words(&[0, 1, 1, 0, 1]), &stco, false, 0).is_none());
     }
 
     #[test]

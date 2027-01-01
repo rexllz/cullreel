@@ -8,6 +8,8 @@ mod model;
 #[cfg(not(target_os = "macos"))]
 mod mp4;
 mod platform;
+#[cfg(not(target_os = "macos"))]
+mod previews;
 mod scanner;
 mod server;
 #[cfg(not(target_os = "macos"))]
