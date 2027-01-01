@@ -65,11 +65,11 @@
   /* The bar slides away while scrolling down and comes back on any scroll up. */
   header.tuck { transform: translateY(-100%); }
   .findrow input[type=search] { background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
-                                padding: 5px 10px; min-width: 200px; flex: 0 1 280px; }
+                                padding: 5px 10px; min-width: 160px; flex: 0 1 200px; }
   .findrow select { background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; max-width: 220px; }
   .findrow .seg button { padding: 3px 10px; }
   #optbtn[aria-expanded="true"] { border-color: var(--focus); color: var(--focus); }
-  /* Grouping controls stay folded away until Options is pressed. */
+  /* The rest of the controls stay folded away until Options is pressed. */
   body:not(.showopts) .row.opts { display: none; }
   #matchinfo { color: var(--dim); font-size: 13px; }
   .notice .x { border: 0; padding: 0 4px; font-size: 15px; line-height: 1; }
@@ -97,7 +97,9 @@
   .ctl { display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 13px; }
   .ctl input[type=range] { width: 130px; accent-color: var(--accent); }
   .ctl select { background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
+  .findrow .ctl input[type=range] { width: 90px; }
   .grow { flex: 1; }
+  #bestall, #autotrim { margin-left: auto; }   /* stay on the right when they wrap */
 
   main { padding: 18px 20px 80px; }
   .group { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
@@ -327,8 +329,7 @@
     .findrow input[type=search] { flex: 1 1 100%; }
     .findrow select { flex: 1 1 0; min-width: 0; max-width: none; }   /* day, order and size share one line */
     .findrow .grow { display: block; flex-basis: 100%; order: 1; }     /* and the buttons go below them */
-    .findrow > button, #matchinfo { order: 2; }
-    #bestall, #autotrim { margin-left: auto; }
+    .findrow > button, .findrow > .ctl, #matchinfo { order: 2; }
     .notice { padding: 6px 12px; font-size: 12px; }
     .keys { display: none; }
     #boxbar { flex-wrap: wrap; padding: 10px 12px; gap: 8px; }
@@ -436,7 +437,11 @@
       <div class="seg" id="sizes" title="Picture size">
         <button data-size="s">S</button><button data-size="m" class="on">M</button><button data-size="l">L</button>
       </div>
-      <button id="optbtn" class="ghost" aria-expanded="false" title="How shots are grouped, refresh and unmark">Options</button>
+      <label class="ctl photo-only" title="How alike two shots must look to be grouped">Strict
+        <input type="range" id="threshold" min="2" max="16" step="1"> Loose</label>
+      <label class="ctl video-only" title="How alike two video takes must look to be grouped">Strict
+        <input type="range" id="vthreshold" min="2" max="16" step="1"> Loose</label>
+      <button id="optbtn" class="ghost" aria-expanded="false" title="Time between shots, refresh and unmark">Options</button>
       <button id="phone" class="ghost" title="Review from a phone on the same network">Phone</button>
       <span id="matchinfo"></span>
       <div class="grow"></div>
@@ -445,15 +450,11 @@
       <button id="markjunk" class="video-only" hidden title="Mark detected accidental junk clips for the Trash"></button>
     </div>
     <div class="row opts">
-      <label class="ctl photo-only" title="How alike two shots must look to be grouped">Strict
-        <input type="range" id="threshold" min="2" max="16" step="1"> Loose</label>
       <label class="ctl photo-only">Taken within
         <select id="window">
           <option value="5">5 seconds</option><option value="30">30 seconds</option>
           <option value="120">2 minutes</option><option value="600">10 minutes</option>
         </select></label>
-      <label class="ctl video-only" title="How alike two video takes must look to be grouped">Strict
-        <input type="range" id="vthreshold" min="2" max="16" step="1"> Loose</label>
       <label class="ctl video-only">Taken within
         <select id="vwindow">
           <option value="30">30 seconds</option><option value="120">2 minutes</option>
@@ -742,11 +743,12 @@ async function loadGroups(keepMarks) {
   document.querySelectorAll("[data-pipe]").forEach(b => b.classList.toggle("on", b.dataset.pipe === pipe));
 
   // Sync photo & video grouping controls
-  $("threshold").value = state.threshold;
+  // A refresh in the background must not move a slider that is being dragged.
+  if (!$("threshold").matches(":active")) $("threshold").value = state.threshold;
   const win = $("window");
   if (![...win.options].some(o => +o.value === state.window)) win.add(new Option(state.window + " seconds", state.window));
   win.value = state.window;
-  $("vthreshold").value = state.video_threshold ?? 10;
+  if (!$("vthreshold").matches(":active")) $("vthreshold").value = state.video_threshold ?? 10;
   const vwin = $("vwindow");
   const vw = state.video_window ?? 120;
   if (![...vwin.options].some(o => +o.value === vw)) vwin.add(new Option(vw + " seconds", vw));

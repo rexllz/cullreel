@@ -155,11 +155,11 @@ Finding files among thousands (the row under the toolbar):
   lowest score first, plus photo-specific (**most tilted**, **worst exposure**)
   and video-specific (**most junk to cut**, **longest**) orders.
 - **S / M / L**: fluid grid picture size.
+- **Strict / Loose**: visual similarity threshold (configured independently for
+  Photos and Videos).
 
 Press **Options** for the rest:
 
-- **Strict / Loose**: visual similarity threshold (configured independently for
-  Photos and Videos).
 - **Taken within**: burst / retake time window (independent for Photos and
   Videos).
 - **Refresh**: pick up files added to the folder since the scan.
@@ -385,8 +385,8 @@ flowchart LR
      that smaller file.
    Content hashes run in parallel via `rayon`, and the UI opens immediately.
 2. **Background analysis (Phase 2).** While you browse, background workers
-   compute photo scores and fast video segment analysis (320px decode,
-   filmstrip sprite, and multi-keyframe fingerprints).
+   score the photos, starting with those in groups. Then they analyze the
+   videos (320px decode, filmstrip sprite, and multi-keyframe fingerprints).
    - **macOS:** Vision adds face quality and scene labels.
    - **Linux:** scoring uses focus, tilt and exposure, and video cuts use
      dark/blank/empty/blur/shake heuristics.

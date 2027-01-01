@@ -27,13 +27,13 @@ Cullreel was called photocull until the end of 2026.
 Download, unpack and run:
 
 ```sh
-curl -LO https://github.com/rexllz/cullreel/releases/download/v0.4.0/cullreel-0.4.0-linux-x86_64.tar.gz
-tar -xzf cullreel-0.4.0-linux-x86_64.tar.gz
-./cullreel-0.4.0-linux-x86_64/cullreel
+curl -LO https://github.com/rexllz/cullreel/releases/download/v0.4.1/cullreel-0.4.1-linux-x86_64.tar.gz
+tar -xzf cullreel-0.4.1-linux-x86_64.tar.gz
+./cullreel-0.4.1-linux-x86_64/cullreel
 ```
 
 Videos also need `ffmpeg` and `ffprobe`. To remove Cullreel, delete the folder.
-The [release page](https://github.com/rexllz/cullreel/releases/tag/v0.4.0) has the checksum.
+The [release page](https://github.com/rexllz/cullreel/releases/tag/v0.4.1) has the checksum.
 
 **macOS, or from source.** Use Git and [Rust](https://rustup.rs) with Cargo. On macOS
 you also need the Xcode command line tools.
@@ -122,7 +122,7 @@ python3 make_demo.py demo-photos
 ```
 
 Then open `demo-photos` from the Cullreel page, or start with it:
-`./cullreel-0.4.0-linux-x86_64/cullreel demo-photos` for the download,
+`./cullreel-0.4.1-linux-x86_64/cullreel demo-photos` for the download,
 `./cullreel.sh demo-photos` in a checkout. Running the script again replaces
 what it made, so keep personal files out of that folder.
 

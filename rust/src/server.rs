@@ -340,16 +340,133 @@ impl AppState {
                     .filter(|r| r.kind == "video" && !scanner::has_video_meta(r, &cache))
                     .cloned()
                     .collect();
-                let imgs = g
+                let mut imgs: Vec<FileRow> = g
                     .rows
                     .iter()
                     .filter(|r| r.kind == "image" && !scanner::has_quality(r))
                     .cloned()
                     .collect();
+                scoring_order(&mut imgs, &g.groups);
                 (vids, imgs)
             };
 
-            // 1. Background video analysis (fast 10x Swift mediabridge across parallel workers)
+            // 1. Background photo quality scoring
+            if !todo_photos.is_empty() {
+                let total = todo_photos.len();
+                let bg_t0 = Instant::now();
+                log::event(
+                    "BG",
+                    log::CYAN,
+                    &format!("Scoring {} photo(s) in background…", total),
+                );
+                {
+                    let mut g = app.inner.lock().unwrap();
+                    if g.scan_gen != gen {
+                        return;
+                    }
+                    g.bg_done = 0;
+                    g.bg_total = total;
+                    g.bg_phase = "Scoring photos".into();
+                }
+                let n_workers = std::thread::available_parallelism()
+                    .map(|n| n.get())
+                    .unwrap_or(4)
+                    .clamp(2, 6)
+                    .min(total);
+                let queue = Arc::new(Mutex::new(todo_photos.into_iter()));
+                let done_cnt = Arc::new(AtomicUsize::new(0));
+                let pending_db: Arc<Mutex<Vec<(String, String)>>> =
+                    Arc::new(Mutex::new(Vec::new()));
+                let mut handles = Vec::with_capacity(n_workers);
+                for _ in 0..n_workers {
+                    let q = Arc::clone(&queue);
+                    let app_w = Arc::clone(&app);
+                    let done_w = Arc::clone(&done_cnt);
+                    let pdb = Arc::clone(&pending_db);
+                    let cdir = cache.clone();
+                    handles.push(std::thread::spawn(move || {
+                        let mut worker = BridgeWorker::spawn();
+                        loop {
+                            if app_w.inner.lock().unwrap().scan_gen != gen {
+                                break;
+                            }
+                            let job = { q.lock().unwrap().next() };
+                            let Some(row) = job else { break };
+                            let resp = worker
+                                .as_mut()
+                                .and_then(|w| w.call(&json!({"op": "score", "path": row.path})));
+                            if resp.is_none() {
+                                worker = BridgeWorker::spawn();
+                            }
+                            let d = done_w.fetch_add(1, Ordering::Relaxed) + 1;
+                            if let Some(v) = resp {
+                                if v.get("error").is_none() {
+                                    let qjson = v.to_string();
+                                    let flush_batch = {
+                                        let mut b = pdb.lock().unwrap();
+                                        b.push((row.path.clone(), qjson.clone()));
+                                        if b.len() >= 40 {
+                                            Some(std::mem::take(&mut *b))
+                                        } else {
+                                            None
+                                        }
+                                    };
+                                    if let Some(batch) = flush_batch {
+                                        if let Ok(mut conn) = db::open_db(&cdir) {
+                                            let _ = db::update_quality(&mut conn, &batch);
+                                        }
+                                    }
+                                    let mut g = app_w.inner.lock().unwrap();
+                                    if g.scan_gen != gen {
+                                        break;
+                                    }
+                                    if let Some(slot) =
+                                        g.rows.iter_mut().find(|r| r.path == row.path)
+                                    {
+                                        slot.quality = Some(qjson);
+                                    }
+                                    g.bg_done = d;
+                                    if d.is_multiple_of(60) || d == total {
+                                        g.regroup_locked();
+                                        g.bg_ver += 1;
+                                    }
+                                    continue;
+                                }
+                            }
+                            let mut g = app_w.inner.lock().unwrap();
+                            if g.scan_gen == gen {
+                                g.bg_done = d;
+                            }
+                        }
+                    }));
+                }
+                for h in handles {
+                    let _ = h.join();
+                }
+                let rem = std::mem::take(&mut *pending_db.lock().unwrap());
+                if !rem.is_empty() {
+                    if let Ok(mut conn) = db::open_db(&cache) {
+                        let _ = db::update_quality(&mut conn, &rem);
+                    }
+                }
+                let mut g = app.inner.lock().unwrap();
+                if g.scan_gen != gen {
+                    return;
+                }
+                g.regroup_locked();
+                g.bg_ver += 1;
+                log::event(
+                    "BG",
+                    log::GREEN,
+                    &format!(
+                        "Finished scoring {} photo(s) in {:.1}s",
+                        total,
+                        bg_t0.elapsed().as_secs_f64()
+                    ),
+                );
+            }
+
+            // 2. Background video analysis (fast 10x Swift mediabridge across parallel workers)
             if !todo_videos.is_empty() {
                 let total = todo_videos.len();
                 let bg_t0 = Instant::now();
@@ -485,122 +602,6 @@ impl AppState {
                 );
             }
 
-            // 2. Background photo quality scoring
-            if !todo_photos.is_empty() {
-                let total = todo_photos.len();
-                let bg_t0 = Instant::now();
-                log::event(
-                    "BG",
-                    log::CYAN,
-                    &format!("Scoring {} photo(s) in background…", total),
-                );
-                {
-                    let mut g = app.inner.lock().unwrap();
-                    if g.scan_gen != gen {
-                        return;
-                    }
-                    g.bg_done = 0;
-                    g.bg_total = total;
-                    g.bg_phase = "Scoring photos".into();
-                }
-                let n_workers = std::thread::available_parallelism()
-                    .map(|n| n.get())
-                    .unwrap_or(4)
-                    .clamp(2, 6)
-                    .min(total);
-                let queue = Arc::new(Mutex::new(todo_photos.into_iter()));
-                let done_cnt = Arc::new(AtomicUsize::new(0));
-                let pending_db: Arc<Mutex<Vec<(String, String)>>> =
-                    Arc::new(Mutex::new(Vec::new()));
-                let mut handles = Vec::with_capacity(n_workers);
-                for _ in 0..n_workers {
-                    let q = Arc::clone(&queue);
-                    let app_w = Arc::clone(&app);
-                    let done_w = Arc::clone(&done_cnt);
-                    let pdb = Arc::clone(&pending_db);
-                    let cdir = cache.clone();
-                    handles.push(std::thread::spawn(move || {
-                        let mut worker = BridgeWorker::spawn();
-                        loop {
-                            if app_w.inner.lock().unwrap().scan_gen != gen {
-                                break;
-                            }
-                            let job = { q.lock().unwrap().next() };
-                            let Some(row) = job else { break };
-                            let resp = worker
-                                .as_mut()
-                                .and_then(|w| w.call(&json!({"op": "score", "path": row.path})));
-                            if resp.is_none() {
-                                worker = BridgeWorker::spawn();
-                            }
-                            let d = done_w.fetch_add(1, Ordering::Relaxed) + 1;
-                            if let Some(v) = resp {
-                                if v.get("error").is_none() {
-                                    let qjson = v.to_string();
-                                    let flush_batch = {
-                                        let mut b = pdb.lock().unwrap();
-                                        b.push((row.path.clone(), qjson.clone()));
-                                        if b.len() >= 40 {
-                                            Some(std::mem::take(&mut *b))
-                                        } else {
-                                            None
-                                        }
-                                    };
-                                    if let Some(batch) = flush_batch {
-                                        if let Ok(mut conn) = db::open_db(&cdir) {
-                                            let _ = db::update_quality(&mut conn, &batch);
-                                        }
-                                    }
-                                    let mut g = app_w.inner.lock().unwrap();
-                                    if g.scan_gen != gen {
-                                        break;
-                                    }
-                                    if let Some(slot) =
-                                        g.rows.iter_mut().find(|r| r.path == row.path)
-                                    {
-                                        slot.quality = Some(qjson);
-                                    }
-                                    g.bg_done = d;
-                                    if d.is_multiple_of(60) || d == total {
-                                        g.regroup_locked();
-                                        g.bg_ver += 1;
-                                    }
-                                    continue;
-                                }
-                            }
-                            let mut g = app_w.inner.lock().unwrap();
-                            if g.scan_gen == gen {
-                                g.bg_done = d;
-                            }
-                        }
-                    }));
-                }
-                for h in handles {
-                    let _ = h.join();
-                }
-                let rem = std::mem::take(&mut *pending_db.lock().unwrap());
-                if !rem.is_empty() {
-                    if let Ok(mut conn) = db::open_db(&cache) {
-                        let _ = db::update_quality(&mut conn, &rem);
-                    }
-                }
-                let mut g = app.inner.lock().unwrap();
-                if g.scan_gen != gen {
-                    return;
-                }
-                g.regroup_locked();
-                g.bg_ver += 1;
-                log::event(
-                    "BG",
-                    log::GREEN,
-                    &format!(
-                        "Finished scoring {} photo(s) in {:.1}s",
-                        total,
-                        bg_t0.elapsed().as_secs_f64()
-                    ),
-                );
-            }
-
             let mut g = app.inner.lock().unwrap();
             if g.scan_gen == gen {
                 g.bg_done = 0;
@@ -610,6 +611,23 @@ impl AppState {
             }
         });
     }
+}
+
+/// Photos in groups first, because their scores decide which shot is the best one.
+/// Then the newest, which the page shows at the top.
+fn scoring_order(photos: &mut [FileRow], groups: &[Group]) {
+    let grouped: HashSet<&str> = groups
+        .iter()
+        .flat_map(|g| &g.shots)
+        .flat_map(|s| &s.files)
+        .map(|f| f.path.as_str())
+        .collect();
+    photos.sort_by(|a, b| {
+        let in_group = |r: &FileRow| grouped.contains(r.path.as_str());
+        in_group(b)
+            .cmp(&in_group(a))
+            .then(b.taken.total_cmp(&a.taken))
+    });
 }
 
 impl Inner {
@@ -2363,6 +2381,48 @@ mod tests {
             h.insert("X-Token", HeaderValue::from_str(t).unwrap());
         }
         h
+    }
+
+    #[test]
+    fn scores_grouped_photos_first_then_the_newest() {
+        let row = |path: &str, taken: f64| FileRow {
+            path: path.into(),
+            size: 1,
+            mtime: taken,
+            taken,
+            w: None,
+            h: None,
+            dhash: None,
+            qhash: None,
+            thumb: None,
+            kind: "image".into(),
+            color: None,
+            quality: None,
+            video_meta: None,
+        };
+        let mut photos = vec![
+            row("/p/old-pair-1.jpg", 1.0),
+            row("/p/old-pair-2.jpg", 2.0),
+            row("/p/single.jpg", 3.0),
+            row("/p/new-single.jpg", 9.0),
+        ];
+        let groups = [Group {
+            id: 0,
+            kind: "similar".into(),
+            taken: 1.0,
+            shots: grouping::build_shots(&photos[..2]),
+        }];
+        scoring_order(&mut photos, &groups);
+        let order: Vec<&str> = photos.iter().map(|r| r.path.as_str()).collect();
+        assert_eq!(
+            order,
+            [
+                "/p/old-pair-2.jpg",
+                "/p/old-pair-1.jpg",
+                "/p/new-single.jpg",
+                "/p/single.jpg"
+            ]
+        );
     }
 
     #[tokio::test]
