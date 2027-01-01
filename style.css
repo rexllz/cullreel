@@ -28,15 +28,16 @@ a:hover { text-decoration: underline }
 .skip:not(:focus), legend, input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 .brand { display: flex; align-items: center; gap: 12px; font: 700 25px/1 var(--serif) }
 h1, h2, p, pre, fieldset { margin: 0 }
-h1, h2 { font-family: var(--serif); line-height: 1.15; letter-spacing: -.02em; text-wrap: balance }
-:lang(zh) :is(h1, h2) { letter-spacing: 0; line-height: 1.35 }
-h1 { font-size: clamp(40px, 7vw, 76px) }
-h2 { font-size: clamp(26px, 3.4vw, 36px) }
+h1, h2 { font-family: var(--serif); line-height: 1.15; letter-spacing: -.01em; text-wrap: balance }
+:lang(zh) :is(h1, h2) { letter-spacing: 0; line-height: 1.35; word-break: keep-all }
+h1 { font-size: clamp(31px, 4.6vw, 50px) }
+h2 { font-size: clamp(24px, 3vw, 31px) }
 p { max-width: 62ch; text-wrap: pretty }
 code { font-family: "Noto Sans Mono", ui-monospace, monospace; font-size: .88em }
 img { display: block; max-width: 100%; height: auto }
 .hero { padding: 40px 0 48px }
-.hero p { margin-top: 20px; font-size: 20px }
+.hero p { margin-top: 18px; font-size: 19px }
+.hero .slogan { margin-top: 12px; color: var(--red); font: 700 24px/1.4 var(--serif) }
 .actions { margin-top: 28px; font-weight: 600 }
 .button { color: var(--paper); background: var(--ink); padding: 11px 22px; border-radius: 4px; text-decoration: none }
 .button:hover { background: var(--red); text-decoration: none }
@@ -98,9 +99,10 @@ figcaption { margin-top: 12px; color: var(--soft); font-size: 15px }
   .walk div { transition: margin .25s ease-out, padding .25s ease-out }
 }
 
-.times { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px 40px; margin: 30px 0 0 }
-.times div { display: flex; flex-direction: column-reverse; justify-content: flex-end }
-.times dd { margin: 0; font: 700 44px/1.2 var(--serif) }
+.times { margin: 26px 0 0; border-bottom: 1px solid var(--line) }
+.times div { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 4px 24px; align-items: baseline; padding: 11px 0; border-top: 1px solid var(--line) }
+.times dt { grid-column: 2; grid-row: 1 }
+.times dd { grid-column: 1; margin: 0; font-weight: 700; font-size: 20px }
 .soft { color: var(--soft); font-size: 15px }
 
 .devices { display: grid; grid-template-columns: 1fr 292px; gap: 36px; align-items: center; margin-top: 34px }
@@ -137,8 +139,8 @@ footer span { margin-right: auto }
   .frames b { display: block; font-size: 18px }
   .film p { min-height: 5em; font-size: 16px }
   section { padding: 44px 0 }
-  .split, .more, .times { grid-template-columns: 1fr }
-  .times { gap: 16px }
+  .split, .more, .times div { grid-template-columns: 1fr }
+  .times dt { grid-column: 1; grid-row: 2 }
   .strict { margin-inline: -5.5%; padding: 20px 5.5%; border-radius: 0 }
   .strict p { min-height: 3.2em; font-size: 16px }
   .track { flex: 1; max-width: 220px }
