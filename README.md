@@ -18,8 +18,8 @@
 
 ## What is Cullreel?
 
-Compare similar photos, pick the best take and trim videos in your browser
-on Linux or macOS. Files stay on your computer unless you enable phone access.
+A photo and video culling tool for Linux and macOS. Compare similar photos,
+pick the best take and trim videos in your browser. Files stay on your computer unless you enable phone access.
 Cullreel was called photocull until the end of 2026.
 
 ## Quick start
