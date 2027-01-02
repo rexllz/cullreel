@@ -1,0 +1,44 @@
+# Maintainer: rexllz <rexllz at users dot noreply dot github dot com>
+pkgname=cullreel
+pkgver=0.4.2
+pkgrel=1
+pkgdesc="Photo culling and video trimming in the browser, with duplicate and similar photos side by side"
+arch=('x86_64')
+url="https://github.com/rexllz/cullreel"
+license=('MIT')
+depends=('glibc' 'libgcc')
+makedepends=('cargo')
+optdepends=('ffmpeg: video thumbnails, analysis and trimming'
+            'libheif: HEIC and HEIF photos'
+            'xdg-desktop-portal: folder chooser'
+            'xdg-utils: open the browser')
+# GCC's LTO objects of the C parts cannot be linked into the Rust program.
+# Without '!debug' makepkg also installs cullreel-debug, which stays behind when the package is removed.
+options=('!lto' '!debug')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('21b1790f3d0632a8fc3e3284e4d66016603eeab53f5afb434ae979df75960a38')
+
+prepare() {
+  cd "$pkgname-$pkgver/rust"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc --print host-tuple)"
+}
+
+build() {
+  cd "$pkgname-$pkgver/rust"
+  export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
+  cargo build --frozen --release
+}
+
+check() {
+  cd "$pkgname-$pkgver/rust"
+  export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
+  cargo test --frozen --release
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 rust/target/release/cullreel -t "$pkgdir/usr/bin/"
+  install -Dm644 LICENSE THIRD-PARTY-LICENSES.txt -t "$pkgdir/usr/share/licenses/$pkgname/"
+  install -Dm644 README.md SECURITY.md -t "$pkgdir/usr/share/doc/$pkgname/"
+}

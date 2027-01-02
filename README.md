@@ -36,6 +36,18 @@ tar -xzf cullreel-0.4.2-linux-x86_64.tar.gz
 Videos also need `ffmpeg` and `ffprobe`. To remove Cullreel, delete the folder.
 The [release page](https://github.com/rexllz/cullreel/releases/tag/v0.4.2) has the checksum.
 
+**Arch Linux.** To let pacman manage Cullreel, build a package and start it with `cullreel`:
+
+```sh
+sudo pacman -S --needed git base-devel
+git clone --depth 1 https://github.com/rexllz/cullreel.git
+cd cullreel/packaging/arch
+makepkg -si
+```
+
+[The recipe](packaging/arch/PKGBUILD) compiles the released version as your user, runs its tests and then asks for your password to install it.
+Remove it with `sudo pacman -R cullreel`.
+
 **macOS, or from source.** Use Git and [Rust](https://rustup.rs) with Cargo. On macOS
 you also need the Xcode command line tools.
 
